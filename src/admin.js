@@ -1487,13 +1487,16 @@ export async function commentsPage(env, url) {
   ).all();
   const rows = (results || [])
     .map((c) => `<tr>
-      <td><b>${esc(c.name)}</b>${c.flag === 'hidden' ? ' <span class="hint" style="color:#b58900">（已隐藏）</span>' : ''}${c.admin_only ? ' <span class="hint" style="color:#b58900">（🔒 仅管理员可见）</span>' : ''}${c.reply_to ? ` <span class="hint">回复 @${esc(c.reply_to)}</span>` : ''}：${esc(c.content)}<div class="hint">动态：${esc(String(c.memo_id ? c.content_md || '' : '').slice(0, 40))}（#${c.memo_id}）<br>${new Date((c.created_at + 28800) * 1000).toISOString().slice(0, 16).replace('T', ' ')} · IP ${esc(c.ip)}${geoText(c.geo) ? ` · ${esc(geoText(c.geo))}` : ''}${parseUa(c.user_agent) ? `<br><span title="${esc(c.user_agent)}">${esc(parseUa(c.user_agent))}</span>` : ''}</div></td>
+      <td><b>${esc(c.name)}</b>${c.pinned ? ' <span class="hint" style="color:#e0a52e;font-weight:700">（📌 置顶）</span>' : ''}${c.flag === 'hidden' ? ' <span class="hint" style="color:#b58900">（已隐藏）</span>' : ''}${c.admin_only ? ' <span class="hint" style="color:#b58900">（🔒 仅管理员可见）</span>' : ''}${c.reply_to ? ` <span class="hint">回复 @${esc(c.reply_to)}</span>` : ''}：${esc(c.content)}<div class="hint">动态：${esc(String(c.memo_id ? c.content_md || '' : '').slice(0, 40))}（#${c.memo_id}）<br>${new Date((c.created_at + 28800) * 1000).toISOString().slice(0, 16).replace('T', ' ')} · IP ${esc(c.ip)}${geoText(c.geo) ? ` · ${esc(geoText(c.geo))}` : ''}${parseUa(c.user_agent) ? `<br><span title="${esc(c.user_agent)}">${esc(parseUa(c.user_agent))}</span>` : ''}</div></td>
       <td style="white-space:nowrap">
         ${c.status !== 'approved' ? `<form method="post" action="/admin/comments/${c.id}/approve" style="display:inline"><button class="btn" style="padding:4px 10px">通过</button></form>` : ''}
         ${c.flag !== 'spam' ? `<form method="post" action="/admin/comments/${c.id}/spam" style="display:inline"><button class="btn ghost" style="padding:4px 10px">标垃圾</button></form>` : ''}
         ${filter === 'all' ? (c.flag === 'hidden'
           ? `<form method="post" action="/admin/comments/${c.id}/unhide" style="display:inline"><button class="btn" style="padding:4px 10px">取消隐藏</button></form>`
           : `<form method="post" action="/admin/comments/${c.id}/hide" style="display:inline"><button class="btn ghost" style="padding:4px 10px">隐藏</button></form>`) : ''}
+        ${!c.parent_id && c.status === 'approved' && c.flag === '' ? (c.pinned
+          ? `<form method="post" action="/admin/comments/${c.id}/unpin" style="display:inline"><button class="btn" style="padding:4px 10px">取消置顶</button></form>`
+          : `<form method="post" action="/admin/comments/${c.id}/pin" style="display:inline"><button class="btn ghost" style="padding:4px 10px">📌 置顶</button></form>`) : ''}
         <form method="post" action="/admin/comments/${c.id}/delete" style="display:inline"><button class="btn danger" style="padding:4px 10px">删除</button></form>
       </td></tr>`)
     .join('');
@@ -1517,6 +1520,27 @@ export async function commentAction(env, request, id, action) {
     return redirect('/admin/comments?f=all');
   } else if (action === 'unhide') {
     await env.DB.prepare("UPDATE comments SET flag='' WHERE id = ? AND flag = 'hidden'").bind(id).run();
+    return redirect('/admin/comments?f=all');
+  } else if (action === 'pin' || action === 'unpin') {
+    const c = await env.DB.prepare('SELECT id, memo_id, parent_id, status, flag FROM comments WHERE id = ?').bind(id).first();
+    // 只许置顶顶层留言（整串置顶）；待审/垃圾/隐藏留言不给置顶，防误顶出不该露出的内容
+    if (c && !c.parent_id && c.status === 'approved' && c.flag === '') {
+      if (action === 'pin') {
+        await env.DB.prepare('UPDATE comments SET pinned = 0 WHERE memo_id = ? AND parent_id = 0').bind(c.memo_id).run();
+        await env.DB.prepare('UPDATE comments SET pinned = 1 WHERE id = ?').bind(id).run();
+      } else {
+        await env.DB.prepare('UPDATE comments SET pinned = 0 WHERE id = ?').bind(id).run();
+      }
+    }
+    // 从前台点的回原页面；从后台审核页点的回审核页（保留页签）
+    try {
+      const ref = request && request.headers ? request.headers.get('referer') : null;
+      if (ref) {
+        const u = new URL(ref);
+        if (u.pathname === '/' || u.pathname.startsWith('/memo/') || u.pathname.startsWith('/tag/')) return redirect(u.pathname);
+        if (u.pathname === '/admin/comments') return redirect(u.pathname + u.search);
+      }
+    } catch { /* 忽略来源解析失败 */ }
     return redirect('/admin/comments?f=all');
   } else if (action === 'delete') {
     const c = await env.DB.prepare('SELECT * FROM comments WHERE id = ?').bind(id).first();

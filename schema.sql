@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS comments (
   memo_id INTEGER NOT NULL,
   parent_id INTEGER NOT NULL DEFAULT 0,   -- 0=顶层评论；否则为顶层评论 id（回复挂在其下）
   reply_to TEXT NOT NULL DEFAULT '',       -- 被回复者昵称
+  pinned INTEGER NOT NULL DEFAULT 0,       -- 1 = 顶层留言整串置顶（每条动态最多一串，仅管理员可设）
   name TEXT NOT NULL,
   content TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending',  -- pending / approved

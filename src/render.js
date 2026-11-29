@@ -150,6 +150,8 @@ a.reply-btn{display:inline-block;text-decoration:none}
 .ao-tag{font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:6px;white-space:nowrap}
 .cmt-badge{display:inline-block;font-size:10px;line-height:1.5;padding:0 5px;border-radius:6px;margin-left:4px;vertical-align:1px;font-weight:600;color:#fff;white-space:nowrap}
 .cmt-badge.boss{background:#f0a500}
+.cmt-pin{color:#e0a52e;font-size:11px;font-weight:700;margin-left:6px;white-space:nowrap}
+.reply-btn.pin{color:#e0a52e;font-weight:700}
 .cmt-badge.author{background:#576b95}
 .at-boss{color:#d98e00;font-weight:700}
 .at-author{color:var(--accent);font-weight:700}
@@ -681,6 +683,12 @@ export function memoCard(memo, settings, { comments = [], liked = false, detail 
   const delCmtBtn = (c) => isAdmin
     ? `<form method="post" action="/admin/comments/${c.id}/delete" style="display:inline;margin:0" onsubmit="return confirm('确定删除这条留言？删除后移入垃圾桶。')"><button type="submit" class="reply-btn del" title="删除" aria-label="删除">&#x1F5D1;&#xFE0E;</button></form>`
     : '';
+  const pinTag = (c) => (c.pinned && !c.parent_id ? '<span class="cmt-pin">📌 置顶</span>' : '');
+  const pinCmtBtn = (c) => isAdmin && !c.parent_id && c.flag === ''
+    ? (c.pinned
+      ? `<form method="post" action="/admin/comments/${c.id}/unpin" style="display:inline;margin:0"><button type="submit" class="reply-btn pin" title="取消置顶" aria-label="取消置顶">📌</button></form>`
+      : `<form method="post" action="/admin/comments/${c.id}/pin" style="display:inline;margin:0"><button type="submit" class="reply-btn" title="置顶这串留言" aria-label="置顶">📌</button></form>`)
+    : '';
   const myDelCmtBtn = (c) => !isAdmin && user && c.name === user.username
     ? `<form method="post" action="/comments/${c.id}/delete" style="display:inline;margin:0" onsubmit="return confirm('确定删除这条留言？')"><button type="submit" class="reply-btn del" title="删除我的留言" aria-label="删除">&#x1F5D1;&#xFE0E;</button></form>`
     : '';
@@ -692,9 +700,9 @@ export function memoCard(memo, settings, { comments = [], liked = false, detail 
           ? `<div class="cmt-line${c.parent_id ? ' sub' : ''}">${cmtAvatar(c)}${cmtName(c)}${cmtBadge(c)}：<span class="invalid-cmt">无效评论待修改</span></div>`
           : c.admin_only && !isAdmin
           ? `<div class="cmt-line${c.parent_id ? ' sub' : ''}">${cmtAvatar(c)}${cmtName(c)}${cmtBadge(c)}：<span class="ao-hidden">🔒 隐藏评论</span></div>`
-          : `<div class="cmt-line${c.parent_id ? ' sub' : ''}">${cmtAvatar(c)}${cmtName(c)}${cmtBadge(c)}${c.reply_to ? ` <span class="at${atCls(c.reply_to)}">回复 @${esc(c.reply_to)}</span>` : ''}：${esc(c.content)}${c.admin_only && isAdmin ? '<span class="ao-tag">🔒 仅管理员可见</span>' : ''}${c.flag === 'spam' && isAdmin ? '<span class="ao-tag">垃圾评论</span>' : ''}${isAdmin
+          : `<div class="cmt-line${c.parent_id ? ' sub' : ''}">${cmtAvatar(c)}${cmtName(c)}${cmtBadge(c)}${c.reply_to ? ` <span class="at${atCls(c.reply_to)}">回复 @${esc(c.reply_to)}</span>` : ''}：${esc(c.content)}${c.admin_only && isAdmin ? '<span class="ao-tag">🔒 仅管理员可见</span>' : ''}${c.flag === 'spam' && isAdmin ? '<span class="ao-tag">垃圾评论</span>' : ''}${pinTag(c)}${isAdmin
           ? `<button type="button" class="reply-btn" data-rname="${esc(c.name)}" title="回复" aria-label="回复" onclick="replyTo(this,${memo.id},${c.parent_id || c.id},${c.id})"><img class="reply-ico" src="/media/site/icons/reply.png" alt="回复"></button>`
-          : `<a class="reply-btn" href="/memo/${memo.id}?reply=${c.parent_id || c.id}&rtarget=${c.id}&rname=${encodeURIComponent(c.name)}#comments" title="回复" aria-label="回复"><img class="reply-ico" src="/media/site/icons/reply.png" alt="回复"></a>`}${delCmtBtn(c)}${myDelCmtBtn(c)}</div>`;
+          : `<a class="reply-btn" href="/memo/${memo.id}?reply=${c.parent_id || c.id}&rtarget=${c.id}&rname=${encodeURIComponent(c.name)}#comments" title="回复" aria-label="回复"><img class="reply-ico" src="/media/site/icons/reply.png" alt="回复"></a>`}${pinCmtBtn(c)}${delCmtBtn(c)}${myDelCmtBtn(c)}</div>`;
       const first = comments.slice(0, 2).map(line).join('');
       const rest = comments.slice(2);
       const restHtml = rest.length
@@ -704,7 +712,7 @@ export function memoCard(memo, settings, { comments = [], liked = false, detail 
       cmtHtml = `<div class="cmt-lines">${first}${restHtml}</div>`;
     }
   } else if (comments.length) {
-    const roots = comments.filter((c) => !c.parent_id);
+    const roots = comments.filter((c) => !c.parent_id).sort((a, b) => (b.pinned || 0) - (a.pinned || 0) || a.created_at - b.created_at || a.id - b.id);
     const byParent = new Map();
     for (const c of comments) {
       if (c.parent_id) {
@@ -717,7 +725,7 @@ export function memoCard(memo, settings, { comments = [], liked = false, detail 
         ? `<div class="cmt" id="cmt-${c.id}">${cmtAvatar(c)}${cmtName(c)}${cmtBadge(c)}：<span class="invalid-cmt">无效评论待修改</span><span class="when">${timeAgo(c.created_at)}</span></div>`
         : c.admin_only && !isAdmin
         ? `<div class="cmt" id="cmt-${c.id}">${cmtAvatar(c)}${cmtName(c)}${cmtBadge(c)}：<span class="ao-hidden">🔒 隐藏评论</span><span class="when">${timeAgo(c.created_at)}</span></div>`
-        : `<div class="cmt" id="cmt-${c.id}">${cmtAvatar(c)}${cmtName(c)}${cmtBadge(c)}${c.reply_to ? ` <span class="at${atCls(c.reply_to)}">回复 @${esc(c.reply_to)}</span>` : ''}：${esc(c.content)}${c.admin_only && isAdmin ? '<span class="ao-tag">🔒 仅管理员可见</span>' : ''}${c.flag === 'spam' && isAdmin ? '<span class="ao-tag">垃圾评论</span>' : ''}<span class="when">${timeAgo(c.created_at)}</span><button type="button" class="reply-btn" data-rname="${esc(c.name)}" title="回复" aria-label="回复" onclick="replyTo(this,${memo.id},${rootId},${c.id})"><img class="reply-ico" src="/media/site/icons/reply.png" alt="回复"></button>${delCmtBtn(c)}${myDelCmtBtn(c)}</div>`;
+        : `<div class="cmt" id="cmt-${c.id}">${cmtAvatar(c)}${cmtName(c)}${cmtBadge(c)}${c.reply_to ? ` <span class="at${atCls(c.reply_to)}">回复 @${esc(c.reply_to)}</span>` : ''}：${esc(c.content)}${c.admin_only && isAdmin ? '<span class="ao-tag">🔒 仅管理员可见</span>' : ''}${c.flag === 'spam' && isAdmin ? '<span class="ao-tag">垃圾评论</span>' : ''}${pinTag(c)}<span class="when">${timeAgo(c.created_at)}</span><button type="button" class="reply-btn" data-rname="${esc(c.name)}" title="回复" aria-label="回复" onclick="replyTo(this,${memo.id},${rootId},${c.id})"><img class="reply-ico" src="/media/site/icons/reply.png" alt="回复"></button>${pinCmtBtn(c)}${delCmtBtn(c)}${myDelCmtBtn(c)}</div>`;
     const thread = (r) => row(r, r.id) + (byParent.get(r.id) || []).map((c) => `<div class="replies">${row(c, r.id)}</div>`).join('');
     const headThreads = roots.slice(0, 2).map(thread).join('');
     const tailThreads = roots.slice(2);

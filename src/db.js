@@ -2,7 +2,7 @@
 import { sha256Hex, randomToken, nowSec } from './utils.js';
 
 // 版本号（2026-10-26 用户定）：三段式 2.中.尾——增减功能递增中段、尾段归零；修 bug 只递增尾段。
-export const VERSION = '2.29.1';
+export const VERSION = '2.30.0';
 
 const CREATE_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS memos (
@@ -180,6 +180,10 @@ export async function initDb(env) {
   // 迁移：comments.admin_only（评论者勾选「仅管理员可见」时为 1，前台对非管理员不显示、不计入数量）
   if (!cNames.includes('admin_only')) {
     await env.DB.prepare('ALTER TABLE comments ADD COLUMN admin_only INTEGER NOT NULL DEFAULT 0').run();
+  }
+  // 迁移：comments.pinned（顶层留言置顶：1 = 该顶层留言整串置顶，每条动态最多一串，由管理员在 commentAction 里互斥维护）
+  if (!cNames.includes('pinned')) {
+    await env.DB.prepare('ALTER TABLE comments ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0').run();
   }
   // 迁移：messages.del_from / del_to（删除对话只删自己一侧：发信人删置 del_from、收信人删置 del_to）
   const msgCols = await env.DB.prepare("PRAGMA table_info(messages)").all();

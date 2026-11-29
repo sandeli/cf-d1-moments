@@ -34,7 +34,7 @@ async function listMemos(env, { page = 1, tag = '', adminView = false } = {}) {
 
 async function approvedComments(env, memoId, limit = 500, adminView = false) {
   const { results } = await env.DB.prepare(
-    `SELECT id, parent_id, reply_to, name, content, created_at, admin_only, flag FROM comments WHERE memo_id = ? AND (flag = 'spam' OR (status='approved' AND flag='')) ORDER BY created_at ASC LIMIT ?`
+    `SELECT c.id, c.parent_id, c.reply_to, c.name, c.content, c.created_at, c.admin_only, c.flag, c.pinned FROM comments c WHERE c.memo_id = ? AND (c.flag = 'spam' OR (c.status='approved' AND c.flag='')) ORDER BY (SELECT COALESCE(MAX(r.pinned), 0) FROM comments r WHERE r.id = CASE WHEN c.parent_id = 0 THEN c.id ELSE c.parent_id END) DESC, (SELECT r.created_at FROM comments r WHERE r.id = CASE WHEN c.parent_id = 0 THEN c.id ELSE c.parent_id END) ASC, c.parent_id ASC, c.created_at ASC, c.id ASC LIMIT ?`
   ).bind(memoId, limit).all();
   return results || [];
 }
@@ -892,7 +892,7 @@ export default {
           return admin.userSetStatus(env, request, Number(m[1]), m[2] === 'disable' ? 1 : 0);
         }
         if (path === '/admin/comments' && method === 'GET') return admin.commentsPage(env, url);
-        if ((m = path.match(/^\/admin\/comments\/(\d+)\/(approve|spam|delete|hide|unhide)$/)) && method === 'POST') {
+        if ((m = path.match(/^\/admin\/comments\/(\d+)\/(approve|spam|delete|hide|unhide|pin|unpin)$/)) && method === 'POST') {
           return admin.commentAction(env, request, Number(m[1]), m[2]);
         }
         if (path === '/admin/settings' && method === 'GET') return admin.settingsPage(env, url);
