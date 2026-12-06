@@ -274,7 +274,7 @@ async function memoDetail(env, request, id) {
   const { avatars: userAvatars, ids: userIds } = await userMapsFor(env, comments);
   const dlCounts = await downloadCounts(env, [memo]);
   const pageCap = !adminView && !user && settings.comments_enabled === '1' ? await createCaptcha(settings.site_secret) : null;
-  const body = `${noticeHtml(url.searchParams.get('c'))}<div class="feed-box">${memoCard(memo, settings, { comments, liked: liked.has(id), detail: true, isAdmin: adminView, user, userAvatars, userIds, filesUnlocked: unlocked.has(id), pwLocked: !viewOk, membersLocked, unlockErr, dlCounts, capV: pageCap ? pageCap.cookieValue : '', capSvg: pageCap ? pageCap.svg : '' })}</div>
+  const body = `${noticeHtml(url.searchParams.get('c'))}<div class="feed-box">${memoCard(memo, settings, { comments, liked: liked.has(id), detail: true, isAdmin: adminView, user, userAvatars, userIds, filesUnlocked: unlocked.has(id), pwLocked: !viewOk, membersLocked, unlockErr, dlCounts, origin: url.origin, capV: pageCap ? pageCap.cookieValue : '', capSvg: pageCap ? pageCap.svg : '' })}</div>
     <div class="pager"><a href="/">← 回到时间线</a></div>`;
   const pageTitle = memo.title || (viewOk && !membersLocked ? plainTextExcerpt(memo.content_md, 40) : '') || settings.site_name;
   const notifCount = user ? await unreadNotifCount(env, user.id) : 0;

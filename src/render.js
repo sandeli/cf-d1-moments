@@ -117,6 +117,10 @@ a{color:var(--accent);text-decoration:none}
 .m-foot>a{white-space:nowrap}
 .m-foot form{flex:none}
 .act{background:none;border:0;color:var(--sub);font-size:13px;cursor:pointer;padding:2px 3px;white-space:nowrap;flex:none}
+.share-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;flex:none;margin-left:2px;text-decoration:none}
+.share-btn svg{display:block}
+.share-tg{background:#229ED9}
+.share-x{background:#000}
 .act.liked{color:#e05252}
 .cmt-box{margin:8px 0 6px 52px;border-radius:10px;padding:4px 2px;font-size:14px}
 .cmt{padding:4px 0;border-bottom:1px dashed var(--line)}
@@ -612,6 +616,14 @@ function extBlock(memo) {
   return '';
 }
 
+// 详情页一键分享（电报 / X）：新标签页打开官方分享页，带当前域名下的详情链接 + 标题（无标题用正文摘要）
+function shareBtns(memo, origin) {
+  const url = `${origin || ''}/memo/${memo.id}`;
+  const text = (memo.title || excerptOf(memo.content_md, 60)).trim();
+  const eu = encodeURIComponent(url), et = encodeURIComponent(text);
+  return `<a class="share-btn share-tg" href="https://t.me/share/url?url=${eu}&text=${et}" target="_blank" rel="noopener" title="分享到 Telegram" aria-label="分享到 Telegram"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M22 2 15 22l-4-5-7-2z"/><path d="M22 2 11 13" fill="none" stroke="#229ED9" stroke-width="1.2"/></svg></a><a class="share-btn share-x" href="https://x.com/intent/tweet?url=${eu}&text=${et}" target="_blank" rel="noopener" title="分享到 X" aria-label="分享到 X"><svg viewBox="0 0 24 24" width="14" height="14" fill="#fff" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>`;
+}
+
 // 列表页默认只显示前 120 字，详情页显示全文
 function contentHtml(memo, detail) {
   const plain = excerptOf(memo.content_md, 1000000);
@@ -621,7 +633,7 @@ function contentHtml(memo, detail) {
   return renderContent(memo.content_md);
 }
 
-export function memoCard(memo, settings, { comments = [], liked = false, detail = false, isAdmin = false, user = null, userAvatars = {}, userIds = {}, filesUnlocked = false, pwLocked = false, membersLocked = false, unlockErr = '', dlCounts = {}, forum = false, capV = '', capSvg = '' } = {}) {
+export function memoCard(memo, settings, { comments = [], liked = false, detail = false, isAdmin = false, user = null, userAvatars = {}, userIds = {}, filesUnlocked = false, pwLocked = false, membersLocked = false, unlockErr = '', dlCounts = {}, forum = false, capV = '', capSvg = '', origin = '' } = {}) {
   const media = parseJsonSafe(memo.media, []);
   const tags = String(memo.tags || '').split(',').map((t) => t.trim()).filter(Boolean);
   const avatarStyle = settings.avatar_url
@@ -807,6 +819,7 @@ export function memoCard(memo, settings, { comments = [], liked = false, detail 
         ? `<button class="act" type="button" title="回复" onclick="toggleCmt(${memo.id})"><svg class="cmt-ico-shake" viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-2px" fill="#e5484d" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" opacity="0.45" transform="translate(0,-0.8) scale(0.62)"/><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" stroke="#ffffff" stroke-width="1.4" transform="translate(4.6,4.2) scale(0.8)"/></svg> ${memo.comment_count || 0}</button>`
         : `<button class="act" type="button" title="回复" onclick="toggleCmt(${memo.id})"><svg class="cmt-ico-shake" viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-2px" fill="#e5484d" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" opacity="0.45" transform="translate(0,-0.8) scale(0.62)"/><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" stroke="#ffffff" stroke-width="1.4" transform="translate(4.6,4.2) scale(0.8)"/></svg> ${memo.comment_count || 0}</button>`}
       <span class="act" title="浏览量" style="cursor:default">👁️ ${memo.views || 0}</span>`}
+      ${detail && !locked ? shareBtns(memo, origin) : ''}
     </div>
     <div id="comments">${cmtHtml}${cmtForm}</div>
   </article>`;
