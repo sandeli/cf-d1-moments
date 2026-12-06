@@ -117,10 +117,9 @@ a{color:var(--accent);text-decoration:none}
 .m-foot>a{white-space:nowrap}
 .m-foot form{flex:none}
 .act{background:none;border:0;color:var(--sub);font-size:13px;cursor:pointer;padding:2px 3px;white-space:nowrap;flex:none}
-.share-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;flex:none;margin-left:2px;text-decoration:none}
-.share-btn svg{display:block}
-.share-tg{background:#229ED9}
-.share-x{background:#000}
+.share-group{display:inline-flex;align-items:center;gap:1px;margin-left:2px}
+.share-btn{display:inline-flex;align-items:center;justify-content:center;padding:2px 2px;color:var(--sub);text-decoration:none;flex:none}
+.share-btn svg{display:block;fill:currentColor}
 .act.liked{color:#e05252}
 .cmt-box{margin:8px 0 6px 52px;border-radius:10px;padding:4px 2px;font-size:14px}
 .cmt{padding:4px 0;border-bottom:1px dashed var(--line)}
@@ -616,12 +615,12 @@ function extBlock(memo) {
   return '';
 }
 
-// 详情页一键分享（电报 / X）：新标签页打开官方分享页，带当前域名下的详情链接 + 标题（无标题用正文摘要）
+// 详情页一键分享（电报 / X / QQ）：新标签页打开官方分享页，带当前域名下的详情链接 + 标题（无标题用正文摘要）
 function shareBtns(memo, origin) {
   const url = `${origin || ''}/memo/${memo.id}`;
   const text = (memo.title || excerptOf(memo.content_md, 60)).trim();
   const eu = encodeURIComponent(url), et = encodeURIComponent(text);
-  return `<a class="share-btn share-tg" href="https://t.me/share/url?url=${eu}&text=${et}" target="_blank" rel="noopener" title="分享到 Telegram" aria-label="分享到 Telegram"><svg viewBox="0 0 24 24" width="16" height="16" fill="#fff" aria-hidden="true"><path d="M22 2 15 22l-4-5-7-2z"/><path d="M22 2 11 13" fill="none" stroke="#229ED9" stroke-width="1.2"/></svg></a><a class="share-btn share-x" href="https://x.com/intent/tweet?url=${eu}&text=${et}" target="_blank" rel="noopener" title="分享到 X" aria-label="分享到 X"><svg viewBox="0 0 24 24" width="14" height="14" fill="#fff" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>`;
+  return `<span class="share-group"><a class="share-btn" href="https://t.me/share/url?url=${eu}&text=${et}" target="_blank" rel="noopener" title="分享到 Telegram" aria-label="分享到 Telegram"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></a><a class="share-btn" href="https://x.com/intent/tweet?url=${eu}&text=${et}" target="_blank" rel="noopener" title="分享到 X" aria-label="分享到 X"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a><a class="share-btn" href="https://connect.qq.com/widget/shareqq/index.html?url=${eu}&title=${et}" target="_blank" rel="noopener" title="分享到 QQ" aria-label="分享到 QQ"><svg viewBox="0 0 448 512" width="14" height="16" aria-hidden="true"><path d="M433.754 420.445c-11.526 1.393-44.86-52.741-44.86-52.741 0 31.345-16.136 72.247-51.051 101.786 16.842 5.192 54.843 19.167 45.803 34.421-7.316 12.343-125.51 7.881-159.632 4.037-34.122 3.844-152.316 8.306-159.632-4.037-9.045-15.25 28.918-29.214 45.783-34.415-34.92-29.539-51.059-70.445-51.059-101.792 0 0-33.334 54.134-44.859 52.741-5.37-.65-12.424-29.644 9.347-99.704 10.261-33.024 21.995-60.478 40.144-105.779C60.683 98.063 108.982.006 224 0c113.737.006 163.156 96.133 160.264 214.963 18.118 45.223 29.912 72.85 40.144 105.778 21.768 70.06 14.716 99.053 9.346 99.704z"/></svg></a></span>`;
 }
 
 // 列表页默认只显示前 120 字，详情页显示全文
