@@ -124,6 +124,11 @@ a{color:var(--accent);text-decoration:none}
 [data-theme="dark"] .share-btn.share-x:hover{color:#fff}
 .share-btn.share-qq:hover{color:#12B7F5}
 .share-btn svg{display:block;fill:currentColor}
+.share-group{display:none}
+.share-native{display:none}
+@media (pointer:coarse){
+  .share-native{display:inline-flex}
+}
 .act.liked{color:#e05252}
 .cmt-box{margin:8px 0 6px 52px;border-radius:10px;padding:4px 2px;font-size:14px}
 .cmt{padding:4px 0;border-bottom:1px dashed var(--line)}
@@ -488,6 +493,19 @@ async function sendDm(){
     }
   }catch(e){ err.textContent='发送失败，请重试'; }
 }
+// 手机端单个系统分享：点一下调起手机自带分享面板（QQ/微信/电报等已装应用都在里面）。
+// 不支持 navigator.share 的环境（如部分内置浏览器）自动退回三图标组，不留死按钮。
+function nativeShare(el){
+  try{
+    if(navigator.share){
+      navigator.share({title: el.dataset.title || document.title, text: el.dataset.title || '', url: el.dataset.url || location.href}).catch(function(){});
+    } else {
+      var g = el.parentElement && el.parentElement.querySelector('.share-group');
+      if(g){ g.style.display = 'inline-flex'; el.style.display = 'none'; }
+    }
+  }catch(e){}
+  return false;
+}
 // QQ 官方分享页是电脑版设计：手机上打开只会给二维码。手机端改走系统分享面板（里面可直接选 QQ 好友），桌面端仍走原分享页。
 function qqShare(el){
   try{
@@ -629,12 +647,12 @@ function extBlock(memo) {
   return '';
 }
 
-// 详情页一键分享（电报 / X / QQ）：新标签页打开官方分享页，带当前域名下的详情链接 + 标题（无标题用正文摘要）
+// 详情页分享：手机端只显示一个系统分享图标（电脑端不显示分享）；三图标组仅作手机浏览器不支持系统分享时的兜底
 function shareBtns(memo, origin) {
   const url = `${origin || ''}/memo/${memo.id}`;
   const text = (memo.title || excerptOf(memo.content_md, 60)).trim();
   const eu = encodeURIComponent(url), et = encodeURIComponent(text);
-  return `<span class="share-group"><a class="share-btn share-tg" href="https://t.me/share/url?url=${eu}&text=${et}" target="_blank" rel="noopener" title="分享到 Telegram" aria-label="分享到 Telegram"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></a><a class="share-btn share-x" href="https://x.com/intent/tweet?url=${eu}&text=${et}" target="_blank" rel="noopener" title="分享到 X" aria-label="分享到 X"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a><a class="share-btn share-qq" href="https://connect.qq.com/widget/shareqq/index.html?url=${eu}&title=${et}" data-url="${esc(url)}" data-title="${esc(text)}" onclick="return qqShare(this)" target="_blank" rel="noopener" title="分享到 QQ" aria-label="分享到 QQ"><svg viewBox="0 0 448 512" width="14" height="16" aria-hidden="true"><path d="M433.754 420.445c-11.526 1.393-44.86-52.741-44.86-52.741 0 31.345-16.136 72.247-51.051 101.786 16.842 5.192 54.843 19.167 45.803 34.421-7.316 12.343-125.51 7.881-159.632 4.037-34.122 3.844-152.316 8.306-159.632-4.037-9.045-15.25 28.918-29.214 45.783-34.415-34.92-29.539-51.059-70.445-51.059-101.792 0 0-33.334 54.134-44.859 52.741-5.37-.65-12.424-29.644 9.347-99.704 10.261-33.024 21.995-60.478 40.144-105.779C60.683 98.063 108.982.006 224 0c113.737.006 163.156 96.133 160.264 214.963 18.118 45.223 29.912 72.85 40.144 105.778 21.768 70.06 14.716 99.053 9.346 99.704z"/></svg></a></span>`;
+  return `<span class="share-group"><a class="share-btn share-tg" href="https://t.me/share/url?url=${eu}&text=${et}" target="_blank" rel="noopener" title="分享到 Telegram" aria-label="分享到 Telegram"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></a><a class="share-btn share-x" href="https://x.com/intent/tweet?url=${eu}&text=${et}" target="_blank" rel="noopener" title="分享到 X" aria-label="分享到 X"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a><a class="share-btn share-qq" href="https://connect.qq.com/widget/shareqq/index.html?url=${eu}&title=${et}" data-url="${esc(url)}" data-title="${esc(text)}" onclick="return qqShare(this)" target="_blank" rel="noopener" title="分享到 QQ" aria-label="分享到 QQ"><svg viewBox="0 0 448 512" width="14" height="16" aria-hidden="true"><path d="M433.754 420.445c-11.526 1.393-44.86-52.741-44.86-52.741 0 31.345-16.136 72.247-51.051 101.786 16.842 5.192 54.843 19.167 45.803 34.421-7.316 12.343-125.51 7.881-159.632 4.037-34.122 3.844-152.316 8.306-159.632-4.037-9.045-15.25 28.918-29.214 45.783-34.415-34.92-29.539-51.059-70.445-51.059-101.792 0 0-33.334 54.134-44.859 52.741-5.37-.65-12.424-29.644 9.347-99.704 10.261-33.024 21.995-60.478 40.144-105.779C60.683 98.063 108.982.006 224 0c113.737.006 163.156 96.133 160.264 214.963 18.118 45.223 29.912 72.85 40.144 105.778 21.768 70.06 14.716 99.053 9.346 99.704z"/></svg></a></span><a class="share-btn share-native" href="#" data-url="${esc(url)}" data-title="${esc(text)}" onclick="return nativeShare(this)" title="分享" aria-label="分享"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg></a>`;
 }
 
 // 列表页默认只显示前 120 字，详情页显示全文
