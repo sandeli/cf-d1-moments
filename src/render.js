@@ -10,8 +10,8 @@ export const CSS = `
   --pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='236' height='236' viewBox='0 0 236 236'%3E%3Cg fill='none' stroke='%237d9dbd' stroke-opacity='.06' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(22 18) rotate(-10 12 12) scale(.95)'%3E%3Cpath d='M12 2.5l2.4 6.1 6.6.5-5 4.1 1.6 6.4L12 15.9 6.4 19.6l1.6-6.4-5-4.1 6.6-.5z'/%3E%3C/g%3E%3Cg transform='translate(112 12) rotate(8 12 12) scale(.85)'%3E%3Cpath d='M12 19.2C6.9 15.6 4 12.7 4 9.4 4 7 5.8 5.1 8.1 5.1c1.6 0 3 .9 3.9 2.2.9-1.3 2.3-2.2 3.9-2.2 2.3 0 4.1 1.9 4.1 4.3 0 3.3-2.9 6.2-8 9.8z'/%3E%3C/g%3E%3Cg transform='translate(186 26) rotate(10 12 12) scale(.9)'%3E%3Cpath d='M9.5 18.8V6.2L19.5 4v11.3'/%3E%3Cellipse cx='7.3' cy='18.8' rx='2.6' ry='2'/%3E%3Cellipse cx='17.3' cy='15.3' rx='2.6' ry='2'/%3E%3C/g%3E%3Cg transform='translate(52 74) scale(1)'%3E%3Cpath d='M7 18.2h9.7a4.1 4.1 0 0 0 .9-8.1A5.6 5.6 0 0 0 6.5 8.6a4.6 4.6 0 0 0 .5 9.6z'/%3E%3C/g%3E%3Cg transform='translate(150 80) rotate(-12 12 12) scale(.9)'%3E%3Cpath d='M3.5 11.2L20.5 4 13.8 20.5l-2.4-6.9-7.9-2.4z'/%3E%3Cpath d='M11.4 13.6L20.5 4'/%3E%3C/g%3E%3Cg transform='translate(92 48) rotate(24 12 12) scale(.8)'%3E%3Crect x='6.8' y='10.7' width='10.4' height='2.6' rx='1.3'/%3E%3Ccircle cx='6.8' cy='9.6' r='2.3'/%3E%3Ccircle cx='6.8' cy='14.4' r='2.3'/%3E%3Ccircle cx='17.2' cy='9.6' r='2.3'/%3E%3Ccircle cx='17.2' cy='14.4' r='2.3'/%3E%3C/g%3E%3Cg transform='translate(204 70) scale(.8)'%3E%3Cpath d='M3 12c3.2-4.2 6.8-6 10.2-6 3.4 0 6.2 2 7.8 6-1.6 4-4.4 6-7.8 6C9.8 18 6.2 16.2 3 12z'/%3E%3C/g%3E%3Cg transform='translate(28 138) rotate(8 12 12) scale(.9)'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Ccircle cx='12' cy='6.8' r='2.9'/%3E%3Ccircle cx='16.8' cy='10.2' r='2.9'/%3E%3Ccircle cx='14.9' cy='16' r='2.9'/%3E%3Ccircle cx='9.1' cy='16' r='2.9'/%3E%3Ccircle cx='7.2' cy='10.2' r='2.9'/%3E%3C/g%3E%3Cg transform='translate(96 118) rotate(-12 12 12) scale(.85)'%3E%3Cellipse cx='12' cy='15' rx='4.6' ry='3.8'/%3E%3Ccircle cx='5.6' cy='9.4' r='1.7'/%3E%3Ccircle cx='9.8' cy='7.2' r='1.7'/%3E%3Ccircle cx='14.2' cy='7.2' r='1.7'/%3E%3Ccircle cx='18.4' cy='9.4' r='1.7'/%3E%3C/g%3E%3Cg transform='translate(204 138) scale(.95)'%3E%3Ccircle cx='12' cy='12' r='8.2'/%3E%3Cpath d='M8.3 14.8a4.8 4.8 0 0 0 7.4 0'/%3E%3C/g%3E%3Cg transform='translate(118 156) scale(.85)'%3E%3Cpath d='M8.2 11.2L12 20.5l3.8-9.3'/%3E%3Cpath d='M7.4 11.2a4.6 4.6 0 0 1 9.2 0'/%3E%3C/g%3E%3Cg transform='translate(142 186) scale(.9)'%3E%3Cpath d='M19.2 14.6A8.2 8.2 0 1 1 9.4 4.8a6.6 6.6 0 0 0 9.8 9.8z'/%3E%3C/g%3E%3Cg transform='translate(40 202) rotate(18 12 12) scale(.85)'%3E%3Cpath d='M5.5 18.5C5.5 10.5 12 5 19.5 5c0 7.7-4.3 13.5-14 13.5z'/%3E%3Cpath d='M5.5 18.5C8 13.8 11.8 9.6 16.5 6.8'/%3E%3C/g%3E%3Cg transform='translate(188 206) rotate(5 12 12) scale(.82)'%3E%3Crect x='3.6' y='6.2' width='16.8' height='11.6' rx='2'/%3E%3Cpath d='M4.2 7.4l7.8 5.8 7.8-5.8'/%3E%3C/g%3E%3Cg transform='translate(80 168)'%3E%3Cpath d='M0-3v6M-3 0h6'/%3E%3C/g%3E%3Cg transform='translate(168 118) scale(.5)'%3E%3Cpath d='M12 2.5l2.4 6.1 6.6.5-5 4.1 1.6 6.4L12 15.9 6.4 19.6l1.6-6.4-5-4.1 6.6-.5z'/%3E%3C/g%3E%3C/g%3E%3Cg fill='%237d9dbd' fill-opacity='.06'%3E%3Ccircle cx='82' cy='24' r='1.4'/%3E%3Ccircle cx='172' cy='140' r='1.4'/%3E%3Ccircle cx='16' cy='104' r='1.4'/%3E%3Ccircle cx='132' cy='228' r='1.4'/%3E%3Ccircle cx='222' cy='30' r='1.4'/%3E%3Ccircle cx='213.2' cy='148.4' r='1.15'/%3E%3Ccircle cx='220.6' cy='148.4' r='1.15'/%3E%3Ccircle cx='220.8' cy='82.6' r='1'/%3E%3C/g%3E%3C/svg%3E");
 }
 [data-theme="dark"]{
-  --bg:#15437F; --card:#0D306F; --text:#EDF3FD; --sub:#B0CBF0; --line:#174A8D; --line-strong:#21569E;
-  --accent:#A8CBFF; --link:#8FBEFF; --chip:#123E82; --shadow:0 2px 10px rgba(2,10,32,.45);
+  --bg:#15437F; --card:#0D306F; --text:#C7D3E8; --sub:#9FB4D6; --line:#174A8D; --line-strong:#21569E;
+  --accent:#9DBEF2; --link:#8FB0DE; --chip:#123E82; --shadow:0 2px 10px rgba(2,10,32,.45);
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);
@@ -54,7 +54,7 @@ a{color:var(--accent);text-decoration:none}
 .chip{display:inline-block;padding:5px 6px;background:none;color:var(--text2);
   font-size:13px;border:none}
 .chip.on{background:none;color:var(--accent);font-weight:700}
-[data-theme="dark"] .chip.on{background:none;color:#A8CBFF}
+[data-theme="dark"] .chip.on{background:none;color:#9DBEF2}
 .toolbar .spacer{flex:1}
 .icon-btn{background:none;border:none;padding:5px 6px;
   font-size:13px;color:var(--text2);cursor:pointer}
@@ -227,7 +227,7 @@ svg.cmt-ava .fg{fill:var(--sub)}
 .cmt-form .row input{flex:1}
 .cmt-form img.cap{height:40px;border-radius:6px;cursor:pointer;border:1px solid var(--line)}
 .btn{background:#1f2329;color:#fff;border:0;border-radius:8px;padding:8px 18px;font-size:14px;cursor:pointer}
-[data-theme="dark"] .btn{background:#A8CBFF;color:#0D306F}
+[data-theme="dark"] .btn{background:#9DBEF2;color:#0D306F}
 .hint{font-size:12px;color:var(--sub)}
 .pager{display:flex;gap:14px;justify-content:center;margin:22px 0 6px;font-size:14px}
 .links-box{background:transparent;border-top:2px solid var(--line-strong);padding:14px 16px 10px;margin:10px -16px -8px}
