@@ -2,10 +2,13 @@
 // 旧文章是 Markdown，用 isHtmlContent 区分，两条渲染路径并存。
 import { renderMarkdown, plainTextExcerpt } from './markdown.js';
 
-// 内容以标签开头的视为 HTML（编辑器产物恒以 <p>/<h*>/<div> 等开头）
+// 内容以标签开头的视为 HTML（编辑器产物多以 <p>/<h*>/<div> 等开头）；
+// 但先打字再加粗/改字号/加链接时正文以纯文字开头、中间才出现标签，
+// 只要含编辑器标签或 &nbsp; 实体也按 HTML 处理，否则标签会被当原文显示（2026-12-06 实测踩坑）
 export function isHtmlContent(content) {
   const s = String(content || '').trimStart();
-  return /^<[a-zA-Z/!]/.test(s);
+  if (/^<[a-zA-Z/!]/.test(s)) return true;
+  return /<\/?(p|div|span|a|strong|b|em|i|u|s|strike|font|img|br|hr|h[1-6]|blockquote|ul|ol|li|pre|code|table)\b[^>]*>/i.test(s) || /&nbsp;/i.test(s);
 }
 
 const ALLOWED_TAGS = new Set([
