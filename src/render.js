@@ -1,7 +1,7 @@
 // 前台渲染：仿 kingwrcy/moments 的朋友圈版面（封面头图 + 头像 + 单栏时间线），样式为自研实现。
 import { escapeHtml as esc } from './markdown.js';
 import { renderContent, excerptOf } from './richtext.js';
-import { parseJsonSafe, VERSION } from './db.js';
+import { parseJsonSafe, VERSION, validTitleColor } from './db.js';
 
 export const CSS = `
 :root{
@@ -75,6 +75,13 @@ a{color:var(--accent);text-decoration:none}
 .m-nick{color:var(--accent);font-weight:600;font-size:15px}
 .m-body{margin-left:52px}
 .m-title{font-size:17px;font-weight:700;line-height:1.4;margin:0 0 6px;color:var(--text)}
+.tc-row{display:flex;gap:9px;align-items:center;margin:2px 0 12px;flex-wrap:wrap}
+.tc-sw{position:relative;display:inline-flex}
+.tc-sw input{position:absolute;opacity:0;pointer-events:none}
+.tc-dot{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;cursor:pointer;flex:none}
+.tc-def{width:auto;height:26px;padding:0 11px;border-radius:13px;background:var(--chip);color:var(--sub);font-size:12px;border:1px solid var(--line)}
+.tc-sw input:checked + .tc-dot{outline:2px solid var(--sub);outline-offset:2px}
+.tc-sw input:focus-visible + .tc-dot{outline:2px solid var(--accent);outline-offset:2px}
 .m-title-link{display:block;text-decoration:none;color:inherit}
 .m-content{font-size:15px;line-height:1.65;word-break:break-word}
 .m-content p{margin:6px 0}
@@ -781,7 +788,7 @@ export function memoCard(memo, settings, { comments = [], liked = false, detail 
       </div>
     </div>
     <div class="m-body">
-      ${memo.title ? (detail ? `<div class="m-title">${esc(memo.title)}</div>` : `<a class="m-title-link" href="/memo/${memo.id}"><div class="m-title">${esc(memo.title)}</div></a>`) : ''}
+      ${memo.title ? (detail ? `<div class="m-title"${validTitleColor(memo.title_color) ? ` style="color:${memo.title_color}"` : ''}>${esc(memo.title)}</div>` : `<a class="m-title-link" href="/memo/${memo.id}"><div class="m-title"${validTitleColor(memo.title_color) ? ` style="color:${memo.title_color}"` : ''}>${esc(memo.title)}</div></a>`) : ''}
       ${membersLocked
         ? `<div class="files-gated">🔒 本动态仅注册用户可见，<a href="/login?next=/memo/${memo.id}">登录</a>${settings.registration_open === '1' ? ` 或 <a href="/register?next=/memo/${memo.id}">注册</a>` : ''}后即可查看</div>`
         : pwLocked
@@ -817,7 +824,7 @@ export function memoCard(memo, settings, { comments = [], liked = false, detail 
   const plainFirst = firstLine.replace(/[#>*`\-\\[\]()!|]/g, '').trim();
   const barTitle = memo.title || plainFirst.slice(0, 60) || (media.length ? '📎 图文动态' : '（无标题）');
   const barAuthor = isUserPost ? (memo.author_name || '') : (settings.nickname || '');
-  return `<div class="fr-item"><button type="button" class="fr-bar" onclick="toggleForum(this)"><span class="fr-t">${memo.pinned ? `<span class="fr-pin">${'⭐'.repeat(memo.pinned)}</span>` : ''}${esc(barTitle)}</span><span class="fr-meta">${esc(barAuthor)} · ${timeAgo(memo.created_at)} · ❤ ${memo.like_count || 0} · 💬 ${memo.comment_count || 0} · 👁️ ${memo.views || 0}</span><span class="fr-arrow">▾</span></button><div class="fr-body" hidden>${cardHtml}</div></div>`;
+  return `<div class="fr-item"><button type="button" class="fr-bar" onclick="toggleForum(this)"><span class="fr-t"${validTitleColor(memo.title_color) ? ` style="color:${memo.title_color}"` : ''}>${memo.pinned ? `<span class="fr-pin">${'⭐'.repeat(memo.pinned)}</span>` : ''}${esc(barTitle)}</span><span class="fr-meta">${esc(barAuthor)} · ${timeAgo(memo.created_at)} · ❤ ${memo.like_count || 0} · 💬 ${memo.comment_count || 0} · 👁️ ${memo.views || 0}</span><span class="fr-arrow">▾</span></button><div class="fr-body" hidden>${cardHtml}</div></div>`;
 }
 
 export function layout(settings, { title, body, activeTag = '', adminView = false, user = null, notifCount = 0, adminNotifCount = 0 }) {

@@ -4,7 +4,7 @@ import {
   getSettings, setSetting, createSession, destroySession, isAdmin,
   sessionCookie, clearSessionCookie, parseTags, parseJsonSafe, effectiveAdminHash, gateCookie,
   createUserSession, destroyUserSession, userCookie, clearUserCookie, currentUser, randomAvatar,
-  notifyForComment, unreadNotifCount,
+  notifyForComment, unreadNotifCount, TITLE_COLORS, validTitleColor,
 } from './db.js';
 import { layout } from './render.js';
 import { plainTextExcerpt } from './markdown.js';
@@ -78,6 +78,12 @@ button.tb-color{background:none;border:0;font:inherit}
 .link-panel input{flex:1;min-width:130px;width:auto;margin:0;padding:7px 9px}
 .link-panel .btn{padding:6px 12px}
 .emoji-btn{background:none;border:0;font-size:18px;cursor:pointer;padding:3px}
+.tc-row{display:flex;gap:9px;align-items:center;margin:2px 0 10px;flex-wrap:wrap}
+.tc-sw{position:relative;display:inline-flex}
+.tc-sw input{position:absolute;opacity:0;pointer-events:none}
+.tc-dot{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;cursor:pointer;flex:none}
+.tc-def{width:auto;height:26px;padding:0 11px;border-radius:13px;background:#f0f0f0;color:#666;font-size:12px;border:1px solid #ddd}
+.tc-sw input:checked + .tc-dot{outline:2px solid #888;outline-offset:2px}
 .editor-body{min-height:150px;padding:12px;font-size:15px;line-height:1.65;outline:none}
 .editor-body:empty:before{content:attr(data-placeholder);color:#aaa}
 .editor-body img{max-width:100%}
@@ -383,6 +389,8 @@ function memoForm(memo, settings) {
   <form method="post" action="${isNew ? '/admin/memos/new' : `/admin/memos/${memo.id}/edit`}" id="memo-form">
     <label>标题（可选）</label>
     <input name="title" maxlength="80" value="${esc(memo.title || '')}" placeholder="填了标题会加粗、单独一行显示在正文上方；不填则照原样发布">
+    <label>标题颜色（可选）</label>
+    <div class="tc-row"><label class="tc-sw"><input type="radio" name="title_color" value="" ${!validTitleColor(memo.title_color) ? 'checked' : ''}><span class="tc-dot tc-def">默认</span></label>${TITLE_COLORS.map((c) => `<label class="tc-sw"><input type="radio" name="title_color" value="${c}" ${memo.title_color === c ? 'checked' : ''}><span class="tc-dot" style="background:${c}"></span></label>`).join('')}</div>
     <label>内容（富文本编辑，点 &lt;/&gt; 可切源码；旧的 Markdown 动态打开会自动转成富文本）</label>
     <div class="editor-wrap">
       <div class="editor-toolbar" id="editor-toolbar">
@@ -819,6 +827,7 @@ export async function memoSave(env, request, id) {
   const tags = parseTags(f.get('tags')).join(',');
   const ext = buildExt(String(f.get('ext_type') || ''), f);
   const pinned = Math.min(3, Math.max(0, parseInt(f.get('pinned') || '0', 10) || 0));
+  const titleColor = validTitleColor(String(f.get('title_color') || ''));
   const hiddenPost = f.get('hidden') ? 1 : 0;
   const filesGated = f.get('files_gated') ? 1 : 0;
   const contentGated = f.get('content_gated') ? 1 : 0;
@@ -847,13 +856,13 @@ export async function memoSave(env, request, id) {
     if (!old) return redirect('/admin');
     const created = fromLocalInput(String(f.get('created_at') || ''), old.created_at);
     await env.DB.prepare(
-      'UPDATE memos SET title=?, content_md=?, tags=?, media=?, ext_type=?, ext_data=?, pinned=?, hidden=?, files_gated=?, content_gated=?, comments_members_only=?, members_only=?, view_password_hash=?, created_at=?, updated_at=? WHERE id=?'
-    ).bind(title, content, tags, media, ext.type, JSON.stringify(ext.data), pinned, hiddenPost, filesGated, contentGated, membersOnly, viewMembersOnly, viewPwHash, created, now, id).run();
+      'UPDATE memos SET title=?, title_color=?, content_md=?, tags=?, media=?, ext_type=?, ext_data=?, pinned=?, hidden=?, files_gated=?, content_gated=?, comments_members_only=?, members_only=?, view_password_hash=?, created_at=?, updated_at=? WHERE id=?'
+    ).bind(title, titleColor, content, tags, media, ext.type, JSON.stringify(ext.data), pinned, hiddenPost, filesGated, contentGated, membersOnly, viewMembersOnly, viewPwHash, created, now, id).run();
   } else {
     const created = fromLocalInput(String(f.get('created_at') || ''), now);
     await env.DB.prepare(
-      'INSERT INTO memos (title, content_md, tags, media, ext_type, ext_data, pinned, hidden, files_gated, content_gated, comments_members_only, members_only, view_password_hash, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
-    ).bind(title, content, tags, media, ext.type, JSON.stringify(ext.data), pinned, hiddenPost, filesGated, contentGated, membersOnly, viewMembersOnly, viewPwHash, created, now).run();
+      'INSERT INTO memos (title, title_color, content_md, tags, media, ext_type, ext_data, pinned, hidden, files_gated, content_gated, comments_members_only, members_only, view_password_hash, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+    ).bind(title, titleColor, content, tags, media, ext.type, JSON.stringify(ext.data), pinned, hiddenPost, filesGated, contentGated, membersOnly, viewMembersOnly, viewPwHash, created, now).run();
   }
   return redirect('/admin');
 }
@@ -1294,6 +1303,7 @@ export async function userPostPage(env, request, id) {
     <h3 style="margin:2px 0 12px">${id ? '✏️ 编辑动态' : '✏️ 发布动态'}</h3>
     <form method="post" action="${id ? `/post/${id}/edit` : '/post/new'}">
       <input name="title" maxlength="80" placeholder="标题（可选）" value="${esc(memo.title || '')}" style="${inp}">
+      <div class="tc-row" style="margin-bottom:2px"><span style="font-size:13px;color:var(--sub)">标题颜色：</span><label class="tc-sw"><input type="radio" name="title_color" value="" ${!validTitleColor(memo.title_color) ? 'checked' : ''}><span class="tc-dot tc-def">默认</span></label>${TITLE_COLORS.map((c) => `<label class="tc-sw"><input type="radio" name="title_color" value="${c}" ${memo.title_color === c ? 'checked' : ''}><span class="tc-dot" style="background:${c}"></span></label>`).join('')}</div>
       <textarea name="content_md" rows="8" placeholder="写点什么…（支持 Markdown）" style="${inp}">${esc(memo.content_md || '')}</textarea>
       <div style="margin:2px 0 8px;font-size:14px">上传图片 / 压缩包（单个 ≤500KB）：<input type="file" accept="image/*,.zip,.rar,.7z,.tar,.gz,.tgz,.bz2,.xz" onchange="upFile(this)"></div>
       <div id="media-box"></div>
@@ -1382,6 +1392,7 @@ export async function userPostSave(env, request, id) {
   const title = String(f.get('title') || '').trim().slice(0, 80);
   const content = String(f.get('content_md') || '').trim();
   const media = cleanUserMedia(f.get('media_json'));
+  const titleColor = validTitleColor(String(f.get('title_color') || ''));
   // 用户发布无标签栏：新投稿 tags 恒为空，编辑时保留原有标签不动；表单伪造 tags 一律无视
   if (!content && parseJsonSafe(media, []).length === 0) {
     return redirect(id ? `/post/${id}/edit` : '/post/new');
@@ -1390,14 +1401,14 @@ export async function userPostSave(env, request, id) {
   if (id) {
     const m = await env.DB.prepare('SELECT author_id FROM memos WHERE id = ?').bind(id).first();
     if (!m || m.author_id !== g.user.id) return redirect('/');
-    await env.DB.prepare('UPDATE memos SET title=?, content_md=?, media=?, updated_at=? WHERE id=?')
-      .bind(title, content, media, now, id).run();
+    await env.DB.prepare('UPDATE memos SET title=?, title_color=?, content_md=?, media=?, updated_at=? WHERE id=?')
+      .bind(title, titleColor, content, media, now, id).run();
     return redirect(`/memo/${id}`);
   }
   const tags = '';
   const ins = await env.DB.prepare(
-    'INSERT INTO memos (title, content_md, tags, media, ext_type, ext_data, pinned, hidden, files_gated, content_gated, comments_members_only, members_only, view_password_hash, author_id, author_name, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
-  ).bind(title, content, tags, media, '', '{}', 0, 0, 0, 0, 0, 0, '', g.user.id, g.user.username, now, now).run();
+    'INSERT INTO memos (title, title_color, content_md, tags, media, ext_type, ext_data, pinned, hidden, files_gated, content_gated, comments_members_only, members_only, view_password_hash, author_id, author_name, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+  ).bind(title, titleColor, content, tags, media, '', '{}', 0, 0, 0, 0, 0, 0, '', g.user.id, g.user.username, now, now).run();
   return redirect(`/memo/${ins.meta.last_row_id}`);
 }
 
