@@ -2,7 +2,7 @@
 import { sha256Hex, randomToken, nowSec } from './utils.js';
 
 // 版本号（2026-10-26 用户定）：三段式 2.中.尾——增减功能递增中段、尾段归零；修 bug 只递增尾段。
-export const VERSION = '2.35.1';
+export const VERSION = '2.36.0';
 // 标题颜色色板：6 色均在白天（白卡）与黑夜（深蓝卡）下对 17px 粗体标题保持 ≥2.9:1 对比
 export const TITLE_COLORS = ['#E14B3A', '#E07B24', '#2FA05A', '#2B7CD3', '#8668DC', '#DE4A7E'];
 export function validTitleColor(c) { return TITLE_COLORS.includes(c) ? c : ''; }
@@ -75,6 +75,7 @@ const CREATE_STATEMENTS = [
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
     reg_ip TEXT NOT NULL DEFAULT '',
     status INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL,
@@ -246,6 +247,11 @@ export async function initDb(env) {
   const sCols = await env.DB.prepare("PRAGMA table_info(sessions)").all();
   if (!(sCols.results || []).some((c) => c.name === 'user_id')) {
     await env.DB.prepare('ALTER TABLE sessions ADD COLUMN user_id INTEGER NOT NULL DEFAULT 0').run();
+  }
+  // 迁移：users.email（注册时必填的邮箱，一个邮箱只能注册一个账号；老用户为空，后台可查看）
+  const usrEmCols = await env.DB.prepare("PRAGMA table_info(users)").all();
+  if (!(usrEmCols.results || []).some((c) => c.name === 'email')) {
+    await env.DB.prepare("ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''").run();
   }
   // 迁移：users.avatar（注册时随机绑定的头像路径，绑定后不可修改；老用户首次登录时补绑）
   const usrAvCols = await env.DB.prepare("PRAGMA table_info(users)").all();

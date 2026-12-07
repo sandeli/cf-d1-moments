@@ -1061,12 +1061,13 @@ export async function userRegisterPage(env, url) {
   const err = url.searchParams.get('e');
   const next = safeNext(url.searchParams.get('next'));
   const cap = await createCaptcha(s.site_secret);
-  const errs = { captcha: '验证码不对，请重新填写。', name: '用户名要 2~16 个字，且不能带链接等内容。', taken: '这个用户名已经被注册了，换一个试试。', mislead: '这个用户名含有容易让人误会的词（像管理员、官方、admin 之类），换一个试试。', pw: '密码至少 6 位，且两次输入要一致。', many: '同一网络今天注册的账号太多了，请明天再试。' };
+  const errs = { captcha: '验证码不对，请重新填写。', name: '用户名要 2~16 个字，且不能带链接等内容。', taken: '这个用户名已经被注册了，换一个试试。', mislead: '这个用户名含有容易让人误会的词（像管理员、官方、admin 之类），换一个试试。', pw: '密码至少 6 位，且两次输入要一致。', email: '邮箱格式不对，请填写常用邮箱。', emailtaken: '这个邮箱已经被注册过了，一个邮箱只能注册一个账号。', many: '同一网络今天注册的账号太多了，请明天再试。' };
   return page('注册', `<div class="card"><h1>📝 注册账号</h1>
     ${err && errs[err] ? `<div class="err">${errs[err]}</div>` : ''}
     <form method="post" action="/register">
       <input type="hidden" name="next" value="${esc(next)}">
       <label>用户名（2~16 个字，注册后评论会显示这个名字）</label><input name="username" maxlength="16" required autocomplete="username">
+      <label>邮箱（必填，忘记密码时凭它找站长重置）</label><input name="email" type="email" maxlength="80" required autocomplete="email" placeholder="name@example.com">
       <label>密码（至少 6 位）</label><input name="password" type="password" required minlength="6" autocomplete="new-password">
       <label>再输一遍密码</label><input name="password2" type="password" required minlength="6" autocomplete="new-password">
       <label>验证码</label>
@@ -1096,6 +1097,8 @@ export async function userRegisterPost(env, request) {
     'sysop', 'operator', 'support', 'staff', 'manager', 'helpdesk', 'service',
   ];
   if (MISLEAD_WORDS.some((w) => username.toLowerCase().includes(w))) return back('mislead');
+  const email = String(form.get('email') || '').trim().toLowerCase();
+  if (email.length > 80 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return back('email');
   const pw = String(form.get('password') || '');
   const pw2 = String(form.get('password2') || '');
   if (pw.length < 6 || pw.length > 64 || pw !== pw2) return back('pw');
@@ -1105,11 +1108,13 @@ export async function userRegisterPost(env, request) {
   if (cnt && cnt.c >= 5) return back('many');
   const dup = await env.DB.prepare('SELECT id FROM users WHERE username = ?').bind(username).first();
   if (dup) return back('taken');
+  const dupMail = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+  if (dupMail) return back('emailtaken');
   const cf = request.cf || {};
   const geo = JSON.stringify({ country: cf.country || '', region: cf.region || '', city: cf.city || '' });
   const ua = (request.headers.get('User-Agent') || '').slice(0, 300);
-  const ins = await env.DB.prepare('INSERT INTO users (username, password_hash, reg_ip, created_at, last_login_at, login_count, last_ip, last_geo, last_ua, avatar) VALUES (?,?,?,?,?,?,?,?,?,?)')
-    .bind(username, await userHash(username, pw), ip, now, now, 1, ip, geo, ua, randomAvatar()).run();
+  const ins = await env.DB.prepare('INSERT INTO users (username, password_hash, email, reg_ip, created_at, last_login_at, login_count, last_ip, last_geo, last_ua, avatar) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(username, await userHash(username, pw), email, ip, now, now, 1, ip, geo, ua, randomAvatar()).run();
   const token = await createUserSession(env, ins.meta.last_row_id);
   return redirect(next, { 'Set-Cookie': userCookie(token) });
 }
@@ -1191,7 +1196,7 @@ export async function usersPage(env, url) {
   const sortKeys = { reg: 'id', login: 'login_count', comments: 'cmt_count', memos: 'memo_count' };
   const sort = sortKeys[(url && url.searchParams.get('sort')) || 'reg'] ? ((url && url.searchParams.get('sort')) || 'reg') : 'reg';
   const dir = (url && url.searchParams.get('dir')) === 'asc' ? 'ASC' : 'DESC';
-  const { results } = await env.DB.prepare(`SELECT id, username, avatar, reg_ip, status, created_at, last_login_at, login_count, last_ip, last_geo, last_ua, (SELECT COUNT(*) FROM comments WHERE comments.name = users.username) AS cmt_count, (SELECT COUNT(*) FROM memos WHERE memos.author_id = users.id) AS memo_count FROM users ${whereSql} ORDER BY ${sortKeys[sort]} ${dir}, id DESC LIMIT 20 OFFSET ?`).bind(...(q ? [like, (p - 1) * 20] : [(p - 1) * 20])).all();
+  const { results } = await env.DB.prepare(`SELECT id, username, avatar, email, reg_ip, status, created_at, last_login_at, login_count, last_ip, last_geo, last_ua, (SELECT COUNT(*) FROM comments WHERE comments.name = users.username) AS cmt_count, (SELECT COUNT(*) FROM memos WHERE memos.author_id = users.id) AS memo_count FROM users ${whereSql} ORDER BY ${sortKeys[sort]} ${dir}, id DESC LIMIT 20 OFFSET ?`).bind(...(q ? [like, (p - 1) * 20] : [(p - 1) * 20])).all();
   const sortLink = (key, label) => {
     const active = sort === key;
     const nextDir = active && dir === 'DESC' ? 'asc' : 'desc';
@@ -1206,7 +1211,7 @@ export async function usersPage(env, url) {
   const head = (u) => `${u.avatar ? `<img src="${esc(u.avatar)}" alt="" style="width:26px;height:26px;border-radius:50%;vertical-align:middle;margin-right:6px">` : ''}<a href="/admin/users/${u.id}"><b>${esc(u.username)}</b></a> <span class="hint">#${u.id}</span>${u.status ? ' <span class="hint" style="color:#e5484d">（已禁用）</span>' : ''}`;
   const dev = (u) => u.last_ua ? `<span title="${esc(u.last_ua)}">${esc(deviceOf(u.last_ua))} · ${esc(parseUa(u.last_ua))}</span>` : '—';
   const rows = (results || []).map((u) => `<tr>
-      <td>${head(u)}<div class="hint">注册 IP ${esc(u.reg_ip || '—')} · 留言 ${u.cmt_count || 0} · 动态 ${u.memo_count || 0}</div></td>
+      <td>${head(u)}<div class="hint">注册 IP ${esc(u.reg_ip || '—')}${u.email ? ` · 邮箱 ${esc(u.email)}` : ''} · 留言 ${u.cmt_count || 0} · 动态 ${u.memo_count || 0}</div></td>
       <td style="white-space:nowrap">${fmt(u.created_at)}</td>
       <td style="white-space:nowrap">${fmt(u.last_login_at)}<div class="hint">共登录 ${u.login_count || 0} 次</div></td>
       <td class="u-dev">${dev(u)}</td>
@@ -1229,7 +1234,7 @@ export async function usersPage(env, url) {
     </div>`);
 }
 
-export async function userDetailPage(env, id) {
+export async function userDetailPage(env, id, url) {
   const u = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
   if (!u) return redirect('/admin/users');
   const fmt = (ts) => ts ? new Date((ts + 28800) * 1000).toISOString().slice(0, 16).replace('T', ' ') : '—';
@@ -1253,8 +1258,13 @@ export async function userDetailPage(env, id) {
   }).join('');
   return page('后台 · 用户 ' + u.username, `${nav()}
     <div class="card"><h2>${u.avatar ? `<img src="${esc(u.avatar)}" alt="" style="width:30px;height:30px;border-radius:50%;vertical-align:middle;margin-right:8px">` : ''}${esc(u.username)} <span class="hint">#${u.id}</span>${u.status ? ' <span class="hint" style="color:#e5484d">（已禁用）</span>' : ''}</h2>
-    <p class="hint">注册：${fmt(u.created_at)}（IP ${esc(u.reg_ip || '—')}） · 最后登录：${fmt(u.last_login_at)}（共登录 ${u.login_count || 0} 次）<br>设备：${u.last_ua ? esc(deviceOf(u.last_ua)) + ' · ' + esc(parseUa(u.last_ua)) : '—'} · IP：${esc(u.last_ip || '—')} · 地址：${esc(geoText(u.last_geo) || '—')}</p>
+    <p class="hint">注册：${fmt(u.created_at)}（IP ${esc(u.reg_ip || '—')}） · 邮箱：${u.email ? esc(u.email) : '（老用户未填写）'} · 最后登录：${fmt(u.last_login_at)}（共登录 ${u.login_count || 0} 次）<br>设备：${u.last_ua ? esc(deviceOf(u.last_ua)) + ' · ' + esc(parseUa(u.last_ua)) : '—'} · IP：${esc(u.last_ip || '—')} · 地址：${esc(geoText(u.last_geo) || '—')}</p>
     <p>${actForms}</p>
+    ${url && url.searchParams.get('pwok') ? '<div class="ok" style="margin:10px 0">✅ 密码已重置，该用户已被退出登录，下次用新密码登录。</div>' : ''}${url && url.searchParams.get('e') === 'pw' ? '<div class="err" style="margin:10px 0">新密码至少 6 位，且两次输入要一致。</div>' : ''}
+    <form method="post" action="/admin/users/${u.id}/password" style="margin-top:10px" onsubmit="return confirm('确定重置用户「${esc(u.username)}」的密码？他会立刻被退出登录。')">
+      <label>重置密码（至少 6 位，提交后该用户现有登录立即失效）</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input name="password" type="password" required minlength="6" maxlength="64" placeholder="新密码" style="flex:1;min-width:140px;margin:0"><input name="password2" type="password" required minlength="6" maxlength="64" placeholder="再输一遍" style="flex:1;min-width:140px;margin:0"><button class="btn ghost" style="padding:4px 12px">重置密码</button></div>
+    </form>
     <p><a href="/admin/users">← 返回用户列表</a></p></div>
     <div class="card"><h2>📝 发布的动态（${(memos || []).length} 条）</h2>
     ${memoRows || '<p class="hint">还没有发布过动态。</p>'}</div>
@@ -1272,6 +1282,19 @@ export async function userDelete(env, request, id) {
   await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run();
   await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id).run();
   return redirect('/admin/users');
+}
+
+// 管理员重置用户密码：新密码按注册同规则校验；重置后删除该用户全部会话（立即退出登录）
+export async function userResetPassword(env, request, id) {
+  const u = await env.DB.prepare('SELECT id, username FROM users WHERE id = ?').bind(id).first();
+  if (!u) return redirect('/admin/users');
+  const form = await request.formData();
+  const pw = String(form.get('password') || '');
+  const pw2 = String(form.get('password2') || '');
+  if (pw.length < 6 || pw.length > 64 || pw !== pw2) return redirect(`/admin/users/${id}?e=pw`);
+  await env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(await userHash(u.username, pw), id).run();
+  await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run();
+  return redirect(`/admin/users/${id}?pwok=1`);
 }
 
 // ---------------- 注册用户投稿（发动态） ----------------
