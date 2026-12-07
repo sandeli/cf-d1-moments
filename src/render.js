@@ -820,9 +820,7 @@ export function memoCard(memo, settings, { comments = [], liked = false, detail 
   </article>`;
   if (!forum || detail) return cardHtml;
   // 论坛模式：整卡收拢成一行标题条（标题优先，无标题时用正文首行摘要顶替），点开才露出完整卡片
-  const firstLine = String(memo.content_md || '').replace(/\{\{media:[\w-]+\}\}/g, ' ').split('\n').map((x) => x.trim()).find((x) => x) || '';
-  const plainFirst = firstLine.replace(/[#>*`\-\\[\]()!|]/g, '').trim();
-  const barTitle = memo.title || plainFirst.slice(0, 60) || (media.length ? '📎 图文动态' : '（无标题）');
+  const barTitle = memo.title || excerptOf(memo.content_md, 60) || (media.length ? '📎 图文动态' : '（无标题）');
   const barAuthor = isUserPost ? (memo.author_name || '') : (settings.nickname || '');
   return `<div class="fr-item"><button type="button" class="fr-bar" onclick="toggleForum(this)"><span class="fr-t"${validTitleColor(memo.title_color) ? ` style="color:${memo.title_color}"` : ''}>${memo.pinned ? `<span class="fr-pin">${'⭐'.repeat(memo.pinned)}</span>` : ''}${esc(barTitle)}</span><span class="fr-meta">${esc(barAuthor)} · ${timeAgo(memo.created_at)} · ❤ ${memo.like_count || 0} · 💬 ${memo.comment_count || 0} · 👁️ ${memo.views || 0}</span><span class="fr-arrow">▾</span></button><div class="fr-body" hidden>${cardHtml}</div></div>`;
 }
