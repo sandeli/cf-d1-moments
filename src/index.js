@@ -150,7 +150,8 @@ async function withUsage(env, settings) {
 }
 
 // 「回复后可见」的解锁集合（附件门控与正文门控共用）：管理员全解锁；其余按评论 IP 判断——必须直接评论这条动态本身（parent_id=0）才解锁，回复动态下的某条留言不算（用户 2026-11-01 定）；且评论须已通过审核（status='approved'）——开评论审核时，待审评论不解锁（用户 2026-11-03 定）
-async function unlockedSet(env, request, memoIds, adminView) {
+// 登录用户额外按账号解锁：评论名 = 其用户名即算（注册名受保护、游客冒用不了），换网络/换设备/改密码重登都不丢解锁（2026-12-07 修复：原先只认 IP，评论后换个网络就又锁上）
+async function unlockedSet(env, request, memoIds, adminView, user) {
   const out = new Set();
   if (!memoIds.length) return out;
   if (adminView) {
@@ -158,12 +159,17 @@ async function unlockedSet(env, request, memoIds, adminView) {
     return out;
   }
   const ip = clientIp(request);
-  if (!ip) return out;
+  const uname = user ? String(user.username || '') : '';
+  if (!ip && !uname) return out;
   try {
+    const conds = [];
+    const binds = [];
+    if (ip) { conds.push('ip = ?'); binds.push(ip); }
+    if (uname) { conds.push('name = ?'); binds.push(uname); }
     const ph = memoIds.map(() => '?').join(',');
     const rows = await env.DB.prepare(
-      `SELECT DISTINCT memo_id FROM comments WHERE ip = ? AND flag = '' AND status = 'approved' AND parent_id = 0 AND memo_id IN (${ph})`
-    ).bind(ip, ...memoIds).all();
+      `SELECT DISTINCT memo_id FROM comments WHERE (${conds.join(' OR ')}) AND flag = '' AND status = 'approved' AND parent_id = 0 AND memo_id IN (${ph})`
+    ).bind(...binds, ...memoIds).all();
     for (const r of rows.results || []) out.add(r.memo_id);
   } catch { /* 查询失败按未解锁处理 */ }
   return out;
@@ -203,7 +209,7 @@ async function homePage(env, request, url, { tag = '' } = {}) {
   const ids = memos.map((m) => m.id);
   const [liked, unlocked, viewOk] = await Promise.all([
     likedSet(env, request, ids),
-    unlockedSet(env, request, ids, adminView),
+    unlockedSet(env, request, ids, adminView, user),
     Promise.all(memos.map((m) => viewUnlocked(env, request, m, settings, adminView))),
   ]);
   const mLocked = memos.map((m) => !!(m.members_only && !adminView && !user));
@@ -249,7 +255,7 @@ async function memoDetail(env, request, id) {
   const membersLocked = !!(memo.members_only && !adminView && !user);
   const comments = viewOk && !membersLocked ? await approvedComments(env, id, 500, adminView) : [];
   const liked = await likedSet(env, request, [id]);
-  const unlocked = await unlockedSet(env, request, [id], adminView);
+  const unlocked = await unlockedSet(env, request, [id], adminView, user);
   let unlockErr = '';
   if (!viewOk) {
     if (url.searchParams.get('e') === 'lock') {
