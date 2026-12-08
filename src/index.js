@@ -808,6 +808,12 @@ async function mediaGet(env, ctx, request, key) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // 强制 HTTPS：有的入口域名不做 http→https 跳转（如 x10），而登录 Cookie 带 Secure 属性，
+    // http 下浏览器不保存也不回送，访客会陷入「登录明明成功、评论却永远是游客」
+    // （2026-12-08 实查：同一访客一晚登录 8 次、建了 2 个号，评论仍全是游客名）。
+    if (url.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname)) {
+      return Response.redirect('https://' + url.host + url.pathname + url.search, 301);
+    }
     const path = url.pathname;
     const method = request.method;
     try {
