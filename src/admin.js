@@ -1669,6 +1669,7 @@ export async function settingsPage(env, url) {
         <option value="bing" ${s.cover_mode === 'bing' ? 'selected' : ''}>跟随 Bing 每日壁纸（每天自动换，选了它上面的封面图就不生效）</option>
       </select>
       <label style="display:block;margin:8px 0"><input type="checkbox" name="comments_enabled" value="1" style="width:auto" ${s.comments_enabled === '1' ? 'checked' : ''}> 开启评论</label>
+      <label style="display:block;margin:8px 0"><input type="checkbox" name="comments_guest_ban" value="1" style="width:auto" ${s.comments_guest_ban === '1' ? 'checked' : ''}> 禁止游客评论（全站生效：游客只能看评论、不能发表，登录/注册后才行；与逐条动态的「仅注册用户可评论」效果相同，两处开任意一个即可）</label>
       <label style="display:block;margin:8px 0"><input type="checkbox" name="registration_open" value="1" style="width:auto" ${s.registration_open === '1' ? 'checked' : ''}> 开放游客注册（注册后可用自己的用户名评论；已注册用户在「注册用户」页管理）</label>
       <label style="display:block;margin:8px 0"><input type="checkbox" name="users_can_post" value="1" style="width:auto" ${s.users_can_post === '1' ? 'checked' : ''}> 开放注册用户发动态（注册用户可发布、编辑、删除自己的动态；他们没有置顶/隐藏/门控/观看密码等管理员选项，动态会标注作者名；你仍可管理全部动态）</label>
       <label style="display:block;margin:8px 0"><input type="checkbox" name="forum_mode" value="1" style="width:auto" ${s.forum_mode === '1' ? 'checked' : ''}> 论坛模式（首页与标签页把每条动态收拢成一行标题，点开展开完整内容，同时只能展开一条；详情页不变）</label>
@@ -1761,6 +1762,7 @@ export async function settingsSave(env, request) {
   await setSetting(env, 'cover_url', f.get('cover_url'));
   await setSetting(env, 'cover_mode', f.get('cover_mode') === 'bing' ? 'bing' : 'manual');
   await setSetting(env, 'comments_enabled', f.get('comments_enabled') ? '1' : '0');
+  await setSetting(env, 'comments_guest_ban', f.get('comments_guest_ban') ? '1' : '0');
   await setSetting(env, 'registration_open', f.get('registration_open') ? '1' : '0');
   await setSetting(env, 'users_can_post', f.get('users_can_post') ? '1' : '0');
   await setSetting(env, 'forum_mode', f.get('forum_mode') ? '1' : '0');

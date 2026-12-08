@@ -770,7 +770,7 @@ export function memoCard(memo, settings, { comments = [], liked = false, detail 
   }
   const locked = pwLocked || membersLocked;
   if (locked) cmtHtml = '';
-  const membersOnly = memo.comments_members_only && !isAdmin && !user;
+  const membersOnly = (memo.comments_members_only || settings.comments_guest_ban === '1') && !isAdmin && !user;
   const identityHtml = isAdmin
     ? ''
     : user

@@ -344,6 +344,7 @@ async function commentPost(env, request, id) {
   // 身份：管理员用站长昵称；登录的注册用户用其用户名（免验证码）；游客不填昵称、系统随机给「游客XXX」（只验验证码）
   const user = adminReq ? null : await currentUser(env, request);
   if (memo.comments_members_only && !adminReq && !user) return redirect(`${back}?c=members`);
+  if (settings.comments_guest_ban === '1' && !adminReq && !user) return redirect(`${back}?c=members`);
   const form = await request.formData();
   const name = adminReq
     ? String(settings.nickname || '主人').slice(0, 20)
