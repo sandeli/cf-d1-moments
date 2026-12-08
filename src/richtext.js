@@ -1,6 +1,6 @@
 // 富文本（HTML）内容处理：后台所见即所得编辑器存 HTML，渲染前必须过白名单过滤。
 // 旧文章是 Markdown，用 isHtmlContent 区分，两条渲染路径并存。
-import { renderMarkdown, plainTextExcerpt } from './markdown.js';
+import { renderMarkdown, plainTextExcerpt, autolinkBareUrls } from './markdown.js';
 
 // 内容以标签开头的视为 HTML（编辑器产物多以 <p>/<h*>/<div> 等开头）；
 // 但先打字再加粗/改字号/加链接时正文以纯文字开头、中间才出现标签，
@@ -136,10 +136,11 @@ export function sanitizeHtml(html) {
   const tokens = input.split(/(<!--[\s\S]*?-->|<[^>]+>)/g).filter((t) => t !== '');
   let out = '';
   let dropDepth = 0; // 在被整体丢弃的标签内时 >0
+  let noLinkDepth = 0; // 在 <a>/<code>/<pre> 内时 >0：里面的网址不再自动链接（避免嵌套链接、代码被改）
   for (const tok of tokens) {
     if (tok.startsWith('<!--')) continue;
     if (!tok.startsWith('<')) {
-      if (!dropDepth) out += tok;
+      if (!dropDepth) out += noLinkDepth ? tok : autolinkBareUrls(tok, (label, href) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`);
       continue;
     }
     const m = tok.match(/^<\s*(\/?)\s*([a-zA-Z][a-zA-Z0-9]*)([\s\S]*?)\/?>$/);
@@ -155,6 +156,7 @@ export function sanitizeHtml(html) {
     if (dropDepth) continue;
     if (!ALLOWED_TAGS.has(tag)) continue; // 未知标签丢标签留内容
     if (closing) {
+      if (tag === 'a' || tag === 'code' || tag === 'pre') { if (noLinkDepth) noLinkDepth--; }
       if (!VOID_TAGS.has(tag)) out += `</${tag}>`;
       continue;
     }
@@ -163,6 +165,7 @@ export function sanitizeHtml(html) {
       if (!isSafeIframe(attrs.src || '')) { dropDepth++; continue; } // 非白名单视频整段丢弃（含兜底内容）
     }
     out += `<${tag}${buildAttrs(tag, parseAttrs(m[3] || ''))}>`;
+    if ((tag === 'a' || tag === 'code' || tag === 'pre') && !selfClose) noLinkDepth++;
     if (selfClose && !VOID_TAGS.has(tag)) out += `</${tag}>`;
   }
   return out;

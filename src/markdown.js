@@ -20,6 +20,29 @@ function isSafeUrl(rawUrl) {
   return lower.startsWith('http://') || lower.startsWith('https://') || lower.startsWith('mailto:');
 }
 
+// 裸网址自动链接：http://、https:// 或 www. 开头才认（裸域名如 example.com 不认，误报太多）；
+// 网址字符集排除空白与中日韩文字/全角标点，中文紧贴网址也不会被吞进去；末尾标点、失衡右括号、
+// 末尾的 HTML 实体（如紧跟的 &nbsp;）会被剥回普通文本。wrap(label, href) 决定生成的锚点 HTML。
+const BARE_URL_RE = /((?:https?:\/\/|www\.)[^\s<\u0000\u3000-\u30ff\u4e00-\u9fff\uac00-\ud7af\uff00-\uffef]+)/g;
+export function autolinkBareUrls(text, wrap) {
+  return String(text).replace(BARE_URL_RE, (m) => {
+    let url = m;
+    let tail = '';
+    for (;;) {
+      const ent = url.match(/&(?:[a-zA-Z]+|#\d+);$/);
+      if (ent) { tail = ent[0] + tail; url = url.slice(0, -ent[0].length); continue; }
+      if (/[.,;:!?]$/.test(url)) { tail = url.slice(-1) + tail; url = url.slice(0, -1); continue; }
+      if (url.endsWith(')') && (url.split(')').length - 1) > (url.split('(').length - 1)) { tail = ')' + tail; url = url.slice(0, -1); continue; }
+      if (url.endsWith(']') && !url.includes('[')) { tail = ']' + tail; url = url.slice(0, -1); continue; }
+      break;
+    }
+    // 域名里至少要有一个「点+两位以上字母」的顶级域样子，否则不像网址（如 www.缩写、https://localhost）
+    if (!/^[^\/?#\s]+\.[a-zA-Z]{2,}([/?#]|$)/.test(url.replace(/^https?:\/\//, ''))) return m;
+    const href = url.startsWith('www.') ? 'https://' + url : url;
+    return wrap(url, href) + tail;
+  });
+}
+
 // 行内渲染：入参必须是已经 escapeHtml 过的文本
 function renderInline(escaped) {
   const stash = [];
@@ -45,6 +68,9 @@ function renderInline(escaped) {
     const external = /^https?:\/\//i.test(url) ? ' target="_blank" rel="noopener noreferrer"' : '';
     return keep(`<a href="${url}"${external}>${label}</a>`);
   });
+
+  // 裸网址自动链接（代码与 [文字](网址) 已摘走，不会重复处理）
+  text = autolinkBareUrls(text, (label, href) => keep(`<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`));
 
   // 粗体、斜体、删除线
   text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
