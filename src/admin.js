@@ -1208,7 +1208,7 @@ export async function usersPage(env, url) {
     ? `<form method="post" action="/admin/users/${u.id}/enable" style="display:inline"><button class="btn" style="padding:4px 10px">启用</button></form>`
     : `<form method="post" action="/admin/users/${u.id}/disable" style="display:inline" onsubmit="return confirm('确定禁用用户「${esc(u.username)}」？他将立刻被退出登录且无法再登录（评论保留，可随时启用恢复）。')"><button class="btn ghost" style="padding:4px 10px">禁用</button></form>`}
         <form method="post" action="/admin/users/${u.id}/delete" style="display:inline" onsubmit="return confirm('确定删除用户「${esc(u.username)}」？其登录会话会一并失效（已发出的评论会保留，名字不变）。')"><button class="btn ghost" style="padding:4px 10px">删除</button></form>`;
-  const head = (u) => `${u.avatar ? `<img src="${esc(u.avatar)}" alt="" style="width:26px;height:26px;border-radius:50%;vertical-align:middle;margin-right:6px">` : ''}<a href="/admin/users/${u.id}"><b>${esc(u.username)}</b></a> <span class="hint">#${u.id}</span>${u.status ? ' <span class="hint" style="color:#e5484d">（已禁用）</span>' : ''}`;
+  const head = (u) => `${u.avatar ? `<img src="${esc(u.avatar)}" alt="" style="width:26px;height:26px;border-radius:50%;vertical-align:middle;margin-right:6px">` : ''}<a href="/admin/users/${u.id}"><b>${esc(u.username)}</b></a> <span class="hint">#${u.id}</span>${u.status ? ' <span class="hint" style="color:#e5484d">（已禁用）</span>' : ''} <a href="/messages/${u.id}" title="给 TA 发私信">✉️ 私信</a>`;
   const dev = (u) => u.last_ua ? `<span title="${esc(u.last_ua)}">${esc(deviceOf(u.last_ua))} · ${esc(parseUa(u.last_ua))}</span>` : '—';
   const rows = (results || []).map((u) => `<tr>
       <td>${head(u)}<div class="hint">注册 IP ${esc(u.reg_ip || '—')}${u.email ? ` · 邮箱 ${esc(u.email)}` : ''} · 留言 ${u.cmt_count || 0} · 动态 ${u.memo_count || 0}</div></td>
@@ -1256,6 +1256,15 @@ export async function userDetailPage(env, id, url) {
       <div class="hint">${fmt(c.created_at)} · ${state}${c.parent_id ? ` · 回复 @${esc(c.reply_to || '')}` : ' · 留言'} · 在 <a href="/memo/${c.memo_id}">${esc(c.m_title || plainTextExcerpt(c.m_content || '', 30) || ('动态 #' + c.memo_id))}</a> 下</div>
     </div>`;
   }).join('');
+  const dmErr = url ? url.searchParams.get('e') : null;
+  const dmBlock = `${url && url.searchParams.get('sent') ? '<div class="ok" style="margin:10px 0">✅ 私信已发送，对方会在自己的消息中心看到。</div>' : ''}${dmErr && dmErr !== 'pw' ? `<div class="err" style="margin:10px 0">私信发送失败：${esc(dmErr)}</div>` : ''}${u.status
+    ? '<p class="hint" style="margin-top:14px">✉️ 该账号已禁用，暂时无法发送私信（启用后可发）。</p>'
+    : `<form method="post" action="/dm/send" style="margin-top:14px">
+      <input type="hidden" name="to" value="${u.id}">
+      <input type="hidden" name="back" value="/admin/users/${u.id}?sent=1">
+      <label>✉️ 给 TA 发私信（最多 200 字，对方在消息中心可见）· <a href="/messages/${u.id}">查看完整对话 →</a></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start"><textarea name="content" rows="2" maxlength="200" required placeholder="写下你想说的话" style="flex:1;min-width:200px;margin:0"></textarea><button class="btn ghost" style="padding:4px 12px">发送私信</button></div>
+    </form>`}`;
   return page('后台 · 用户 ' + u.username, `${nav()}
     <div class="card"><h2>${u.avatar ? `<img src="${esc(u.avatar)}" alt="" style="width:30px;height:30px;border-radius:50%;vertical-align:middle;margin-right:8px">` : ''}${esc(u.username)} <span class="hint">#${u.id}</span>${u.status ? ' <span class="hint" style="color:#e5484d">（已禁用）</span>' : ''}</h2>
     <p class="hint">注册：${fmt(u.created_at)}（IP ${esc(u.reg_ip || '—')}） · 邮箱：${u.email ? esc(u.email) : '（老用户未填写）'} · 最后登录：${fmt(u.last_login_at)}（共登录 ${u.login_count || 0} 次）<br>设备：${u.last_ua ? esc(deviceOf(u.last_ua)) + ' · ' + esc(parseUa(u.last_ua)) : '—'} · IP：${esc(u.last_ip || '—')} · 地址：${esc(geoText(u.last_geo) || '—')}</p>
@@ -1265,6 +1274,7 @@ export async function userDetailPage(env, id, url) {
       <label>重置密码（至少 6 位，提交后该用户现有登录立即失效）</label>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><input name="password" type="password" required minlength="6" maxlength="64" placeholder="新密码" style="flex:1;min-width:140px;margin:0"><input name="password2" type="password" required minlength="6" maxlength="64" placeholder="再输一遍" style="flex:1;min-width:140px;margin:0"><button class="btn ghost" style="padding:4px 12px">重置密码</button></div>
     </form>
+    ${dmBlock}
     <p><a href="/admin/users">← 返回用户列表</a></p></div>
     <div class="card"><h2>📝 发布的动态（${(memos || []).length} 条）</h2>
     ${memoRows || '<p class="hint">还没有发布过动态。</p>'}</div>

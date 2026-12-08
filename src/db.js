@@ -2,7 +2,7 @@
 import { sha256Hex, randomToken, nowSec } from './utils.js';
 
 // 版本号（2026-10-26 用户定）：三段式 2.中.尾——增减功能递增中段、尾段归零；修 bug 只递增尾段。
-export const VERSION = '2.39.1';
+export const VERSION = '2.40.0';
 // 标题颜色色板：6 色均在白天（白卡）与黑夜（深蓝卡）下对 17px 粗体标题保持 ≥2.9:1 对比
 export const TITLE_COLORS = ['#E14B3A', '#E07B24', '#2FA05A', '#2B7CD3', '#8668DC', '#DE4A7E'];
 export function validTitleColor(c) { return TITLE_COLORS.includes(c) ? c : ''; }
