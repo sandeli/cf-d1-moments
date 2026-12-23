@@ -220,7 +220,7 @@ async function homePage(env, request, url, { tag = '' } = {}) {
   const dlCounts = await downloadCounts(env, memos);
   const pageCap = !adminView && !user && settings.comments_enabled === '1' ? await createCaptcha(settings.site_secret) : null;
   const cards = memos.map((m, i) =>
-    memoCard(m, settings, { comments: commentsList[i], liked: liked.has(m.id), isAdmin: adminView, user, userAvatars, userIds, filesUnlocked: unlocked.has(m.id), pwLocked: !viewOk[i], membersLocked: mLocked[i], dlCounts, forum: settings.forum_mode === '1', capV: pageCap ? pageCap.cookieValue : '', capSvg: pageCap ? pageCap.svg : '' })
+    memoCard(m, settings, { comments: commentsList[i], liked: liked.has(m.id), isAdmin: adminView, user, userAvatars, userIds, filesUnlocked: unlocked.has(m.id), pwLocked: !viewOk[i], membersLocked: mLocked[i], dlCounts, forum: settings.forum_mode === '1', capV: pageCap ? pageCap.cookieValue : '', capSvg: pageCap ? pageCap.svg : '', origin: url.origin })
   );
   const base = tag ? `/tag/${encodeURIComponent(tag)}` : '/';
   const announce = (settings.announce_text || '').trim();

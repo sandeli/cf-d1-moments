@@ -121,6 +121,13 @@ a{color:var(--accent);text-decoration:none}
 .m-foot{margin:10px 0 4px 52px;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;color:var(--sub);font-size:13px}
 .m-foot .time{color:var(--sub);white-space:nowrap}
 .m-foot .spacer{flex:1}
+.share-links{display:inline-flex;align-items:center;gap:2px;margin-left:auto}
+.share-link{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;color:var(--sub);border-radius:6px}
+@media (hover:hover){
+  .share-mail:hover{color:#d44638;text-decoration:none}
+  .share-x:hover{color:var(--text);text-decoration:none}
+  .share-telegram:hover{color:#229ed9;text-decoration:none}
+}
 .m-foot>a{white-space:nowrap}
 .m-foot form{flex:none}
 .act{background:none;border:0;color:var(--sub);font-size:13px;cursor:pointer;padding:2px 3px;white-space:nowrap;flex:none}
@@ -654,6 +661,13 @@ function contentHtml(memo, detail) {
   return renderContent(memo.content_md);
 }
 
+// 分享按钮图标（与博客同款：邮件 / X / 电报）
+const SHARE_ICONS = {
+  mail: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>`,
+  x: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20"/></svg>`,
+  telegram: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10.5 13.5"/><path d="M21 3 14 21l-3.5-7.5L3 10z"/></svg>`,
+};
+
 export function memoCard(memo, settings, { comments = [], liked = false, detail = false, isAdmin = false, user = null, userAvatars = {}, userIds = {}, filesUnlocked = false, pwLocked = false, membersLocked = false, unlockErr = '', dlCounts = {}, forum = false, capV = '', capSvg = '', origin = '' } = {}) {
   const media = parseJsonSafe(memo.media, []);
   const tags = String(memo.tags || '').split(',').map((t) => t.trim()).filter(Boolean);
@@ -811,6 +825,13 @@ export function memoCard(memo, settings, { comments = [], liked = false, detail 
       <div>
         <div class="m-nick">${nickHtml}${memo.pinned ? `<span class="pin">${'⭐'.repeat(memo.pinned)} 置顶</span>` : ''}${memo.hidden && isAdmin ? '<span class="pin" style="color:#999">🔒 隐藏</span>' : ''}${memo.view_password_hash && isAdmin ? '<span class="pin">🔑 密码</span>' : ''}${memo.members_only && isAdmin ? '<span class="pin">👥 仅注册用户</span>' : ''}</div>
       </div>
+      ${(() => {
+        if (locked || !origin) return '';
+        const gatedHidden = memo.content_gated && !filesUnlocked;
+        const shareText = encodeURIComponent(gatedHidden ? settings.site_name : (memo.title || excerptOf(memo.content_md, 60) || settings.site_name));
+        const shareLink = encodeURIComponent(`${origin}/memo/${memo.id}`);
+        return `<span class="share-links"><a class="share-link share-mail" href="mailto:?subject=${shareText}&body=${shareLink}" aria-label="通过邮件分享" title="通过邮件分享">${SHARE_ICONS.mail}</a><a class="share-link share-x" href="https://twitter.com/intent/tweet?text=${shareText}&url=${shareLink}" target="_blank" rel="noopener noreferrer" aria-label="分享到 X" title="分享到 X">${SHARE_ICONS.x}</a><a class="share-link share-telegram" href="https://t.me/share/url?url=${shareLink}&text=${shareText}" target="_blank" rel="noopener noreferrer" aria-label="分享到电报" title="分享到电报">${SHARE_ICONS.telegram}</a></span>`;
+      })()}
     </div>
     <div class="m-body">
       ${memo.title ? (detail ? `<div class="m-title"${validTitleColor(memo.title_color) ? ` style="color:${memo.title_color}"` : ''}>${esc(memo.title)}</div>` : `<a class="m-title-link" href="/memo/${memo.id}"><div class="m-title"${validTitleColor(memo.title_color) ? ` style="color:${memo.title_color}"` : ''}>${esc(memo.title)}</div></a>`) : ''}
