@@ -122,9 +122,9 @@ a{color:var(--accent);text-decoration:none}
 .m-foot .time{color:var(--sub);white-space:nowrap}
 .m-foot .spacer{flex:1}
 .share-links{display:inline-flex;align-items:center;gap:2px;margin-left:auto}
-.share-link{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;color:var(--sub);border-radius:6px}
+.share-link{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;color:var(--sub);border-radius:6px;background:none;border:0;padding:0;cursor:pointer;font:inherit}
 @media (hover:hover){
-  .share-mail:hover{color:#d44638;text-decoration:none}
+  .share-copy:hover{color:var(--accent);text-decoration:none}
   .share-x:hover{color:var(--text);text-decoration:none}
   .share-telegram:hover{color:#229ed9;text-decoration:none}
 }
@@ -309,6 +309,26 @@ function toggleWx(btn){
 function closeWx(el){
   var w=el.closest('.wx-wrap');
   if(w) setTimeout(function(){ w.classList.remove('open'); },150);
+}
+function copyShareLink(btn){
+  var url=btn.getAttribute('data-url');
+  function done(){
+    if(btn.dataset.busy) return; btn.dataset.busy='1';
+    var old=btn.innerHTML;
+    btn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2fa05a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+    btn.title='已复制';
+    setTimeout(function(){ btn.innerHTML=old; btn.title='复制链接'; delete btn.dataset.busy; },1400);
+  }
+  function fallback(){
+    var ta=document.createElement('textarea');
+    ta.value=url; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta);
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(done).catch(function(){ fallback(); done(); });
+  } else { fallback(); done(); }
 }
 document.addEventListener('click',function(e){
   if(!e.target.closest('.wx-wrap')){
@@ -661,9 +681,9 @@ function contentHtml(memo, detail) {
   return renderContent(memo.content_md);
 }
 
-// 分享按钮图标（与博客同款：邮件 / X / 电报）
+// 分享按钮图标（复制链接 / X / 电报；X 与电报与博客同款）
 const SHARE_ICONS = {
-  mail: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>`,
+  link: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`,
   x: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20"/></svg>`,
   telegram: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10.5 13.5"/><path d="M21 3 14 21l-3.5-7.5L3 10z"/></svg>`,
 };
@@ -830,7 +850,7 @@ export function memoCard(memo, settings, { comments = [], liked = false, detail 
         const gatedHidden = memo.content_gated && !filesUnlocked;
         const shareText = encodeURIComponent(gatedHidden ? settings.site_name : (memo.title || excerptOf(memo.content_md, 60) || settings.site_name));
         const shareLink = encodeURIComponent(`${origin}/memo/${memo.id}`);
-        return `<span class="share-links"><a class="share-link share-mail" href="mailto:?subject=${shareText}&body=${shareLink}" aria-label="通过邮件分享" title="通过邮件分享">${SHARE_ICONS.mail}</a><a class="share-link share-x" href="https://twitter.com/intent/tweet?text=${shareText}&url=${shareLink}" target="_blank" rel="noopener noreferrer" aria-label="分享到 X" title="分享到 X">${SHARE_ICONS.x}</a><a class="share-link share-telegram" href="https://t.me/share/url?url=${shareLink}&text=${shareText}" target="_blank" rel="noopener noreferrer" aria-label="分享到电报" title="分享到电报">${SHARE_ICONS.telegram}</a></span>`;
+        return `<span class="share-links"><button type="button" class="share-link share-copy" data-url="${esc(origin)}/memo/${memo.id}" onclick="copyShareLink(this)" aria-label="复制链接" title="复制链接">${SHARE_ICONS.link}</button><a class="share-link share-x" href="https://twitter.com/intent/tweet?text=${shareText}&url=${shareLink}" target="_blank" rel="noopener noreferrer" aria-label="分享到 X" title="分享到 X">${SHARE_ICONS.x}</a><a class="share-link share-telegram" href="https://t.me/share/url?url=${shareLink}&text=${shareText}" target="_blank" rel="noopener noreferrer" aria-label="分享到电报" title="分享到电报">${SHARE_ICONS.telegram}</a></span>`;
       })()}
     </div>
     <div class="m-body">
