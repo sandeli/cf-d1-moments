@@ -133,16 +133,13 @@ a{color:var(--accent);text-decoration:none}
 .act{background:none;border:0;color:var(--sub);font-size:13px;cursor:pointer;padding:2px 3px;white-space:nowrap;flex:none}
 }
 .act.liked{color:#e05252}
-.wx-wrap{position:relative;flex:none}
-.wx-dots{background:var(--chip);border:0;border-radius:5px;color:var(--sub);font-size:15px;font-weight:700;padding:0 8px 1px;cursor:pointer;line-height:1.3}
-.wx-bar{position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%) scaleX(.55);transform-origin:right center;background:#2b2b2b;border-radius:7px;display:flex;align-items:stretch;opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;box-shadow:0 4px 16px rgba(0,0,0,.28);z-index:30;overflow:hidden}
-.wx-wrap.open .wx-bar{opacity:1;transform:translateY(-50%) scaleX(1);pointer-events:auto}
-.wx-cell{background:none;border:0;color:#f2f2f2;font-size:13px;padding:8px 12px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
-button.wx-cell{cursor:pointer}
-button.wx-cell:active{background:rgba(255,255,255,.12)}
-.wx-cell + .wx-cell{border-left:1px solid rgba(255,255,255,.22)}
-.wx-cell.liked{color:#ff7b72}
-.wx-view{cursor:default;color:#cfcfcf}
+.m-acts{display:inline-flex;align-items:center;gap:6px;flex:none}
+.m-act{display:inline-flex;align-items:center;gap:4px;background:var(--chip);border:0;border-radius:999px;color:var(--sub);font-size:13px;padding:4px 11px;white-space:nowrap}
+button.m-act{cursor:pointer;font:inherit}
+button.m-act:active{filter:brightness(.94)}
+.m-act.liked{color:#e05252}
+.m-act-cmt{color:var(--accent);font-weight:600}
+.m-view{cursor:default}
 .cmt-box{margin:8px 0 6px 52px;border-radius:10px;padding:4px 2px;font-size:14px}
 .cmt{padding:4px 0;border-bottom:1px dashed var(--line)}
 .cmt:last-child{border-bottom:0}
@@ -278,8 +275,9 @@ svg.cmt-ava .fg{fill:var(--sub)}
   .m-content img{height:200px}
   .m-body,.m-foot,.cmt-box,.cmt-form,.cmt-lines{margin-left:0}
   .memo-head .m-avatar{flex:0 0 26px;width:26px;height:26px;border-radius:7px;font-size:13px}
-  .m-foot{flex-wrap:nowrap;gap:6px 7px;font-size:12.5px}
+  .m-foot{gap:6px 7px;font-size:12.5px}
   .m-foot .act{font-size:12.5px;padding:2px 1px}
+  .m-act{font-size:12.5px;padding:3px 9px}
 }
 `;
 
@@ -299,16 +297,6 @@ function moveCmtHome(id){
   var f=document.getElementById('cmt-form-'+id);
   var home=document.getElementById('cmt-form-home-'+id);
   if(f && home){ moveAfter(home, f); f.dataset.moved=''; }
-}
-function toggleWx(btn){
-  var w=btn.closest('.wx-wrap');
-  var was=w.classList.contains('open');
-  document.querySelectorAll('.wx-wrap.open').forEach(function(x){x.classList.remove('open')});
-  if(!was) w.classList.add('open');
-}
-function closeWx(el){
-  var w=el.closest('.wx-wrap');
-  if(w) setTimeout(function(){ w.classList.remove('open'); },150);
 }
 function copyShareLink(btn){
   var url=btn.getAttribute('data-url');
@@ -330,11 +318,6 @@ function copyShareLink(btn){
     navigator.clipboard.writeText(url).then(done).catch(function(){ fallback(); done(); });
   } else { fallback(); done(); }
 }
-document.addEventListener('click',function(e){
-  if(!e.target.closest('.wx-wrap')){
-    document.querySelectorAll('.wx-wrap.open').forEach(function(x){x.classList.remove('open')});
-  }
-});
 function toggleCmt(id){
   var f=document.getElementById('cmt-form-'+id);
   if(!f) return;
@@ -876,7 +859,7 @@ export function memoCard(memo, settings, { comments = [], liked = false, detail 
       ${isAdmin ? `<form method="post" action="/admin/memos/${memo.id}/delete" style="display:inline;margin:0" onsubmit="return confirm('确定删除这条动态？评论和点赞会一并移入垃圾桶。')"><button class="act" type="submit" style="color:#e5484d">&#x1F5D1;&#xFE0E; 删除</button></form>` : ''}
       ${!isAdmin && user && settings.users_can_post === '1' && memo.author_id === user.id ? `<a class="act" href="/post/${memo.id}/edit" style="text-decoration:none">✏️ 编辑</a><form method="post" action="/post/${memo.id}/delete" style="display:inline;margin:0" onsubmit="return confirm('确定删除这条动态？评论和点赞会一并移入垃圾桶。')"><button class="act" type="submit" style="color:#e5484d">&#x1F5D1;&#xFE0E; 删除</button></form>` : ''}
       <span class="spacer"></span>
-      ${locked ? '' : `<span class="wx-wrap"><button type="button" class="wx-dots" onclick="toggleWx(this)" aria-label="点赞与评论">⋮</button><span class="wx-bar"><button type="button" class="wx-cell${liked ? ' liked' : ''}" onclick="likeMemo(${memo.id},this);closeWx(this)">❤ 赞 <span class="lc">${memo.like_count || 0}</span></button><button type="button" class="wx-cell" onclick="closeWx(this);toggleCmt(${memo.id})">💬 评论 ${memo.comment_count || 0}</button><span class="wx-cell wx-view" title="浏览量">👁 ${memo.views || 0}</span></span></span>`}
+      ${locked ? '' : `<span class="m-acts"><button type="button" class="m-act${liked ? ' liked' : ''}" onclick="likeMemo(${memo.id},this)" aria-label="点赞">❤ 赞 <span class="lc">${memo.like_count || 0}</span></button><button type="button" class="m-act m-act-cmt" onclick="toggleCmt(${memo.id})" aria-label="评论">💬 评论 ${memo.comment_count || 0}</button><span class="m-act m-view" title="浏览量">👁 ${memo.views || 0}</span></span>`}
     </div>
     <div id="comments">${cmtHtml}${cmtForm}</div>
   </article>`;
