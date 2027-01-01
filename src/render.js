@@ -138,7 +138,10 @@ a{color:var(--accent);text-decoration:none}
 button.m-act{cursor:pointer;font:inherit}
 button.m-act:active{filter:brightness(.94)}
 .m-act.liked{color:#e05252}
-.m-act-cmt{color:var(--accent);font-weight:600}
+.cmt-bar{display:flex;align-items:center;gap:8px;width:calc(100% - 52px);margin:8px 0 2px 52px;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;font:inherit;text-align:left}
+.cmt-bar:active{filter:brightness(.96)}
+.cmt-bar-ph{flex:1;color:var(--sub);font-size:13.5px}
+.cmt-bar-n{color:var(--sub);font-size:12.5px;white-space:nowrap}
 .m-view{cursor:default}
 .cmt-box{margin:8px 0 6px 52px;border-radius:10px;padding:4px 2px;font-size:14px}
 .cmt{padding:4px 0;border-bottom:1px dashed var(--line)}
@@ -278,6 +281,7 @@ svg.cmt-ava .fg{fill:var(--sub)}
   .m-foot{gap:6px 7px;font-size:12.5px}
   .m-foot .act{font-size:12.5px;padding:2px 1px}
   .m-act{font-size:12.5px;padding:3px 9px}
+  .cmt-bar{width:100%;margin-left:0}
 }
 `;
 
@@ -317,6 +321,13 @@ function copyShareLink(btn){
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(url).then(done).catch(function(){ fallback(); done(); });
   } else { fallback(); done(); }
+}
+function openCmt(id){
+  var f=document.getElementById('cmt-form-'+id);
+  if(!f) return;
+  if(!f.classList.contains('open')) toggleCmt(id);
+  var ta=f.querySelector('textarea');
+  if(ta) setTimeout(function(){ ta.focus(); },60);
 }
 function toggleCmt(id){
   var f=document.getElementById('cmt-form-'+id);
@@ -859,8 +870,9 @@ export function memoCard(memo, settings, { comments = [], liked = false, detail 
       ${isAdmin ? `<form method="post" action="/admin/memos/${memo.id}/delete" style="display:inline;margin:0" onsubmit="return confirm('确定删除这条动态？评论和点赞会一并移入垃圾桶。')"><button class="act" type="submit" style="color:#e5484d">&#x1F5D1;&#xFE0E; 删除</button></form>` : ''}
       ${!isAdmin && user && settings.users_can_post === '1' && memo.author_id === user.id ? `<a class="act" href="/post/${memo.id}/edit" style="text-decoration:none">✏️ 编辑</a><form method="post" action="/post/${memo.id}/delete" style="display:inline;margin:0" onsubmit="return confirm('确定删除这条动态？评论和点赞会一并移入垃圾桶。')"><button class="act" type="submit" style="color:#e5484d">&#x1F5D1;&#xFE0E; 删除</button></form>` : ''}
       <span class="spacer"></span>
-      ${locked ? '' : `<span class="m-acts"><button type="button" class="m-act${liked ? ' liked' : ''}" onclick="likeMemo(${memo.id},this)" aria-label="点赞">❤ 赞 <span class="lc">${memo.like_count || 0}</span></button><button type="button" class="m-act m-act-cmt" onclick="toggleCmt(${memo.id})" aria-label="评论">💬 评论 ${memo.comment_count || 0}</button><span class="m-act m-view" title="浏览量">👁 ${memo.views || 0}</span></span>`}
+      ${locked ? '' : `<span class="m-acts"><button type="button" class="m-act${liked ? ' liked' : ''}" onclick="likeMemo(${memo.id},this)" aria-label="点赞">❤ 赞 <span class="lc">${memo.like_count || 0}</span></button><span class="m-act m-view" title="浏览量">👁 ${memo.views || 0}</span></span>`}
     </div>
+    ${!locked && settings.comments_enabled === '1' ? `<button type="button" class="cmt-bar" onclick="openCmt(${memo.id})" aria-label="写评论"><span class="cmt-bar-ph">✏️ 写下你的评论…</span><span class="cmt-bar-n">💬 ${memo.comment_count || 0}</span></button>` : ''}
     <div id="comments">${cmtHtml}${cmtForm}</div>
   </article>`;
   if (!forum || detail) return cardHtml;
